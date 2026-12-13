@@ -309,7 +309,7 @@ export function useRecipePipeline({ addManyToCart, removeFromCart, setItemDepot 
 
   return {
     forgetProduct, clearSelections, plans, applyPlan,
-    foodName, setFoodName, servings, setServings, recipeRequest, currentStep, ingredients, setIngredients,
+    foodName, setFoodName, servings, setServings, recipeRequest, currentStep, ingredients, setIngredients, requirements,
     matches, isLoading, error, setError, handleSubmit, confirmIngredients, removeIngredient, resetForm, chooseProduct,
     removedIngredients, recipeAddedIds,
     // Eski sonuç bileşenleri için yalnızca doğrulanmış seçimleri sun.

@@ -126,11 +126,17 @@ export class LlmService {
 
   static async generateRecipeAndCalorie(
     recipeName: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    ingredients?: string[],
+    ingredientDetails?: import('@/lib/recipeQuantity').IngredientRequirement[]
   ): Promise<RecipeWithCaloriesResponse> {
     const { data } = await apiClient.post<RecipeWithCaloriesResponse>(
       resolveLlmEndpoint('recipe-with-calories'),
-      { recipe_name: recipeName },
+      {
+        recipe_name: recipeName,
+        ...(ingredients?.length ? { ingredients } : {}),
+        ...(ingredientDetails?.length ? { ingredient_details: ingredientDetails } : {}),
+      },
       { timeout: TIMEOUTS_MS.LLM_BACKEND, signal }
     );
     return data;

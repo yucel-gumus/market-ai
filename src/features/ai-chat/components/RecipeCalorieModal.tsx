@@ -16,6 +16,7 @@ export interface RecipeResult {
   foodName: string;
   servings: number;
   request: string;
+  ingredientsKey?: string;
 }
 
 interface RecipeCalorieModalProps {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ChefHat,
@@ -31,6 +31,7 @@ import { useRouteModals } from '@/features/products/hooks/useRouteModals';
 import { useShoppingCart } from '@/features/products/hooks/useShoppingCart';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { toErrorMessage } from '@/lib/errorUtils';
+import { normalizeString } from '@/lib/stringUtils';
 import { LlmService } from '@/services/llmService';
 import type { Product } from '@/types';
 
@@ -104,8 +105,34 @@ export default function AiChatPage() {
   } = useRouteModals(optimization, setUiError);
 
   const closeRecipeModal = useCallback(() => setShowRecipeModal(false), []);
-  // Girdi, tarifin üretildiği andan farklıysa sonuç "önceki tarif" olarak işaretlenir.
-  const recipeIsStale = Boolean(recipeResult && recipeResult.request !== pipeline.recipeRequest);
+
+  // Adım 2 ve sonrasında tarif modalı kullanıcının güncel/düzenlediği malzeme setini kullanır.
+  const activeRecipeIngredients = useMemo(() => {
+    if (pipeline.currentStep === 'input') return [];
+    if (pipeline.currentStep === 'complete' && pipeline.removedIngredients.length) {
+      const removed = new Set(pipeline.removedIngredients.map(normalizeString));
+      return pipeline.ingredients.filter(item => !removed.has(normalizeString(item)));
+    }
+    return pipeline.ingredients;
+  }, [pipeline.currentStep, pipeline.ingredients, pipeline.removedIngredients]);
+
+  const activeRecipeDetails = useMemo(() => {
+    if (!activeRecipeIngredients.length) return [];
+    const activeSet = new Set(activeRecipeIngredients.map(normalizeString));
+    return pipeline.requirements.filter(req => activeSet.has(normalizeString(req.name)));
+  }, [activeRecipeIngredients, pipeline.requirements]);
+
+  const activeIngredientsKey = useMemo(
+    () => activeRecipeIngredients.map(normalizeString).join('|'),
+    [activeRecipeIngredients]
+  );
+
+  // Girdi veya aktif malzeme listesi tarifin üretildiği andan farklıysa sonuç "önceki tarif" olur.
+  const recipeIsStale = Boolean(
+    recipeResult &&
+      (recipeResult.request !== pipeline.recipeRequest ||
+        (recipeResult.ingredientsKey ?? '') !== activeIngredientsKey)
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedQuery = useDebouncedValue(searchQuery, 450);
@@ -139,13 +166,21 @@ export default function AiChatPage() {
     const request = pipeline.recipeRequest;
     const foodName = pipeline.foodName.trim();
     const servings = pipeline.servings;
+    const ingredientsSnapshot = activeRecipeIngredients;
+    const detailsSnapshot = activeRecipeDetails;
+    const ingredientsKey = activeIngredientsKey;
     setIsCalorieLoading(true);
     setCalorieError(null);
     try {
-      const data = await LlmService.generateRecipeAndCalorie(request, controller.signal);
+      const data = await LlmService.generateRecipeAndCalorie(
+        request,
+        controller.signal,
+        ingredientsSnapshot.length ? ingredientsSnapshot : undefined,
+        detailsSnapshot.length ? detailsSnapshot : undefined
+      );
       if (controller.signal.aborted) return;
       if (data.success) {
-        setRecipeResult({ data, foodName, servings, request });
+        setRecipeResult({ data, foodName, servings, request, ingredientsKey });
         setShowRecipeModal(true);
       } else {
         setCalorieError(data.message || 'Tarif veya kalori bilgisi bulunamadı.');
@@ -291,7 +326,7 @@ export default function AiChatPage() {
               <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-[#BCC7D2] bg-[#EDF3EE] p-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs font-semibold text-[#3E5164]">
                   {recipeResult
-                    ? `${recipeIsStale ? 'Önceki tarif' : 'Tarif hazır'}: ${recipeResult.foodName} (${recipeResult.servings} kişilik)`
+                    ? `${recipeIsStale ? 'Önceki tarif (malzemeler güncellendi)' : 'Tarif hazır'}: ${recipeResult.foodName} (${recipeResult.servings} kişilik)`
                     : 'Bu yemek için tarif ve kalori bilgisini de alabilirsiniz.'}
                 </p>
                 <div className="flex flex-wrap gap-2">

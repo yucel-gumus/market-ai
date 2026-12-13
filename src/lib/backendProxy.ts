@@ -10,6 +10,35 @@ export type BackendOperation = 'recipe-list' | 'recipe-with-calories' | 'select-
 
 const MAX_BACKEND_BODY_BYTES = 32_768;
 
+function validateIngredientList(raw: unknown, allowCsvString: boolean): string | null {
+  const validString = allowCsvString && typeof raw === 'string' && raw.trim().length >= 1 && raw.length <= 4000;
+  const validArray =
+    Array.isArray(raw) &&
+    raw.length >= 1 &&
+    raw.length <= 60 &&
+    raw.every((item) => typeof item === 'string' && item.trim().length > 0 && item.length <= 120);
+  return validString || validArray ? null : 'Geçerli malzeme listesi gerekli';
+}
+
+function validateIngredientDetails(raw: unknown): string | null {
+  if (raw === undefined) return null;
+  const valid =
+    Array.isArray(raw) &&
+    raw.length <= 60 &&
+    raw.every(
+      (item) =>
+        isPlainObject(item) &&
+        typeof item.name === 'string' &&
+        item.name.trim().length > 0 &&
+        item.name.length <= 120 &&
+        typeof item.amount === 'number' &&
+        Number.isFinite(item.amount) &&
+        item.amount > 0 &&
+        ['g', 'ml', 'adet'].includes(String(item.unit))
+    );
+  return valid ? null : 'Geçerli malzeme miktar bilgileri gerekli';
+}
+
 export function validateBackendPayload(
   operation: BackendOperation,
   raw: Record<string, unknown>
@@ -20,14 +49,8 @@ export function validateBackendPayload(
   }
 
   if (operation === 'select-products') {
-    const ingredients = raw.ingredients;
-    const validIngredients =
-      (typeof ingredients === 'string' && ingredients.trim().length >= 1 && ingredients.length <= 4000) ||
-      (Array.isArray(ingredients) &&
-        ingredients.length >= 1 &&
-        ingredients.length <= 60 &&
-        ingredients.every((item) => typeof item === 'string' && item.trim().length > 0 && item.length <= 120));
-    if (!validIngredients) return 'Geçerli malzeme listesi gerekli';
+    const ingError = validateIngredientList(raw.ingredients, true);
+    if (ingError) return ingError;
 
     if (raw.latitude !== undefined || raw.longitude !== undefined || raw.distance !== undefined) {
       const hasCoords = raw.latitude !== undefined || raw.longitude !== undefined;
@@ -49,24 +72,17 @@ export function validateBackendPayload(
       return 'Geçerli mağaza kimlik listesi gerekli';
     }
 
-    if (
-      raw.ingredient_details !== undefined &&
-      (!Array.isArray(raw.ingredient_details) ||
-        raw.ingredient_details.length > 60 ||
-        raw.ingredient_details.some(
-          (item) =>
-            !isPlainObject(item) ||
-            typeof item.name !== 'string' ||
-            !item.name.trim() ||
-            item.name.length > 120 ||
-            typeof item.amount !== 'number' ||
-            !Number.isFinite(item.amount) ||
-            item.amount <= 0 ||
-            !['g', 'ml', 'adet'].includes(String(item.unit))
-        ))
-    ) {
-      return 'Geçerli malzeme miktar bilgileri gerekli';
+    const detailsError = validateIngredientDetails(raw.ingredient_details);
+    if (detailsError) return detailsError;
+  }
+
+  if (operation === 'recipe-with-calories') {
+    if (raw.ingredients !== undefined) {
+      const ingError = validateIngredientList(raw.ingredients, false);
+      if (ingError) return ingError;
     }
+    const detailsError = validateIngredientDetails(raw.ingredient_details);
+    if (detailsError) return detailsError;
   }
 
   return null;

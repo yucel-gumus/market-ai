@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolveLlmEndpoint } from './llmService';
+import apiClient from '@/lib/axios';
+import { LlmService, resolveLlmEndpoint } from './llmService';
 
 const originalDirectUrl = process.env.NEXT_PUBLIC_DIRECT_PYTHON_API_URL;
 
@@ -43,6 +44,35 @@ describe('resolveLlmEndpoint', () => {
     process.env.NEXT_PUBLIC_DIRECT_PYTHON_API_URL = 'https://custom-backend.example.com/';
     expect(resolveLlmEndpoint('select-products')).toBe(
       'https://custom-backend.example.com/api/market-ai/select-products'
+    );
+  });
+});
+
+describe('LlmService.generateRecipeAndCalorie', () => {
+  it('forwards optional active ingredients and details when provided', async () => {
+    const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { success: true, ingredients: [], steps: [] } });
+
+    await LlmService.generateRecipeAndCalorie('Karnıyarık (4 kişilik)');
+    expect(postSpy).toHaveBeenLastCalledWith(
+      '/ai-page/recipe-with-calories',
+      { recipe_name: 'Karnıyarık (4 kişilik)' },
+      expect.any(Object)
+    );
+
+    await LlmService.generateRecipeAndCalorie(
+      'Karnıyarık (4 kişilik)',
+      undefined,
+      ['patlıcan', 'ayçiçek yağı'],
+      [{ name: 'ayçiçek yağı', amount: 200, unit: 'ml' }]
+    );
+    expect(postSpy).toHaveBeenLastCalledWith(
+      '/ai-page/recipe-with-calories',
+      {
+        recipe_name: 'Karnıyarık (4 kişilik)',
+        ingredients: ['patlıcan', 'ayçiçek yağı'],
+        ingredient_details: [{ name: 'ayçiçek yağı', amount: 200, unit: 'ml' }],
+      },
+      expect.any(Object)
     );
   });
 });

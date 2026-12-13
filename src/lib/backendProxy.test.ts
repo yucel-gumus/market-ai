@@ -56,6 +56,25 @@ describe('validateBackendPayload', () => {
         ingredient_details: [{ name: 'domates', amount: -5, unit: 'g' }],
       })
     ).not.toBeNull();
+    expect(
+      validateBackendPayload('recipe-with-calories', {
+        recipe_name: 'Karnıyarık (4 kişilik)',
+        ingredients: ['patlıcan', 'ayçiçek yağı'],
+        ingredient_details: [{ name: 'ayçiçek yağı', amount: 200, unit: 'ml' }],
+      })
+    ).toBeNull();
+    expect(
+      validateBackendPayload('recipe-with-calories', {
+        recipe_name: 'Karnıyarık (4 kişilik)',
+        ingredients: 'patlıcan',
+      })
+    ).not.toBeNull();
+    expect(
+      validateBackendPayload('recipe-with-calories', {
+        recipe_name: 'Karnıyarık (4 kişilik)',
+        ingredients: [''],
+      })
+    ).not.toBeNull();
   });
 });
 
