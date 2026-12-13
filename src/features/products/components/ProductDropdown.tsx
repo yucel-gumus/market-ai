@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import Image from 'next/image';
 import { Package, Store, Ruler, Search, Plus, Check } from 'lucide-react';
 import { SEARCH } from '@/constants';
 import { Product } from '@/types';
 import { cn } from '@/lib/utils';
 import { findOptimalDepot, depotDiscountInfo } from '@/lib/shoppingUtils';
-import { generateKey } from '@/lib/stringUtils';
+import { formatCurrency, generateKey } from '@/lib/stringUtils';
 import { Button } from '@/components/ui/button';
 import { StoreBadge } from '@/components/StoreBadge';
+import { ProductThumbnail } from '@/components/ProductThumbnail';
 
 interface ProductDropdownProps {
   products: Product[];
@@ -110,77 +110,69 @@ function ProductDropdownItem({ product, onAddToCart, onProductAdded, isInCart }:
   };
 
   return (
-    <div className="flex items-center justify-between p-3.5 bg-[#EDF3EE]/65 hover:bg-[#DBE6DD] transition-colors gap-3.5 border-b border-[#BCC7D2]/60 last:border-0">
-      {/* Ürün Görseli */}
-      <div className="relative h-16 w-16 shrink-0 rounded-2xl bg-[#F5F9F5] border border-[#BCC7D2] overflow-hidden flex items-center justify-center p-1.5 shadow-2xs">
-        {product.imageUrl ? (
-          <Image
-            src={product.imageUrl}
-            alt={product.title}
-            fill
-            unoptimized
-            className="object-contain p-1"
-          />
-        ) : (
-          <Package className="h-7 w-7 text-[#3E5164]/50" />
-        )}
-      </div>
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-3.5 bg-[#EDF3EE]/65 hover:bg-[#DBE6DD] transition-colors gap-2.5 sm:gap-3.5 border-b border-[#BCC7D2]/60 last:border-0">
+      <div className="flex items-start gap-3 flex-1 min-w-0">
+        {/* Ürün Görseli */}
+        <ProductThumbnail
+          src={product.imageUrl}
+          alt={product.title}
+          className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl p-1.5"
+        />
 
-      {/* Ürün Detayları */}
-      <div className="flex-1 space-y-1.5 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
+        {/* Ürün Detayları */}
+        <div className="flex-1 space-y-1.5 min-w-0">
           {product.brand && (
-            <span className="font-bold text-[10px] uppercase tracking-wider text-[#253341] bg-[#DCE3EA] border border-[#BCC7D2] px-2 py-0.5 rounded-md">
+            <span className="inline-block font-bold text-[10px] uppercase tracking-wider text-[#253341] bg-[#DCE3EA] border border-[#BCC7D2] px-2 py-0.5 rounded-md">
               {product.brand}
             </span>
           )}
-          <h4 className="font-bold text-sm text-[#253341] line-clamp-1">
+          <h4 className="font-bold text-sm text-[#253341] leading-snug line-clamp-2">
             {product.title}
           </h4>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#3E5164]">
-          <div className="flex items-center gap-1 font-medium">
-            <Ruler className="h-3.5 w-3.5 text-[#3E5164]" />
-            <span>{product.refinedVolumeOrWeight || 'Belirtilmemiş'}</span>
-          </div>
-          <div className="flex items-center gap-1 font-medium">
-            <Store className="h-3.5 w-3.5 text-[#3E5164]" />
-            <span>{depots.length} Mağaza</span>
-          </div>
-          <span className="font-bold bg-[#DBE6DD] border border-[#BCC7D2] text-[#253341] px-2 py-0.5 rounded-md shadow-2xs text-xs">
-            {cheapestDepot ? `₺${cheapestDepot.price}` : 'Fiyat yok'}
-          </span>
-          {discountInfo && (
-            <>
-              <span className="line-through text-[11px] text-[#3E5164]">
-                ₺{discountInfo.originalPrice.toFixed(2)}
-              </span>
-              <span className="text-[10px] font-bold bg-[#F2A488]/40 text-[#AB421C] border border-[#AB421C]/30 px-1.5 py-0.5 rounded-md">
-                %{discountInfo.percent} indirim
-              </span>
-            </>
-          )}
-          {cheapestDepot?.unitPrice && (
-            <span className="text-[11px] text-[#3E5164] font-medium">
-              ({cheapestDepot.unitPrice})
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#3E5164]">
+            <div className="flex items-center gap-1 font-medium">
+              <Ruler className="h-3.5 w-3.5 text-[#3E5164]" />
+              <span>{product.refinedVolumeOrWeight || 'Belirtilmemiş'}</span>
+            </div>
+            <div className="flex items-center gap-1 font-medium">
+              <Store className="h-3.5 w-3.5 text-[#3E5164]" />
+              <span>{depots.length} Mağaza</span>
+            </div>
+            <span className="font-bold bg-[#DBE6DD] border border-[#BCC7D2] text-[#253341] px-2 py-0.5 rounded-md shadow-2xs text-xs">
+              {cheapestDepot ? formatCurrency(cheapestDepot.price) : 'Fiyat yok'}
             </span>
+            {discountInfo && (
+              <>
+                <span className="line-through text-[11px] text-[#3E5164]">
+                  {formatCurrency(discountInfo.originalPrice)}
+                </span>
+                <span className="text-[10px] font-bold bg-[#F2A488]/40 text-[#AB421C] border border-[#AB421C]/30 px-1.5 py-0.5 rounded-md">
+                  %{discountInfo.percent} indirim
+                </span>
+              </>
+            )}
+            {cheapestDepot?.unitPrice && (
+              <span className="text-[11px] text-[#3E5164] font-medium">
+                ({cheapestDepot.unitPrice})
+              </span>
+            )}
+          </div>
+          
+          {/* En Uygun Market Rozeti */}
+          {cheapestDepot && (
+            <div className="flex items-center gap-2 pt-0.5">
+              <span className="text-xs text-[#3E5164] font-semibold shrink-0">
+                En uygun:
+              </span>
+              <StoreBadge name={cheapestDepot.marketAdi} size="xs" lowPriority />
+            </div>
           )}
         </div>
-        
-        {/* En Uygun Market Rozeti */}
-        {cheapestDepot && (
-          <div className="flex items-center gap-2 pt-0.5">
-            <span className="text-xs text-[#3E5164] font-semibold shrink-0">
-              En uygun:
-            </span>
-            <StoreBadge name={cheapestDepot.marketAdi} size="xs" lowPriority />
-          </div>
-        )}
       </div>
       
       {/* Sepete Ekle / Çıkar */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
         {onAddToCart && (
           <Button
             disabled={!cheapestDepot}

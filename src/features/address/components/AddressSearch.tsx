@@ -31,12 +31,15 @@ export function AddressSearch({
   const [searchQuery, setSearchQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const debouncedQuery = useDebouncedValue(searchQuery, 300);
-  
+  const selectedDisplay = selectedAddress ? AddressService.formatAddressForDisplay(selectedAddress) : '';
+  // Kaydedilmiş seçili adresle ana sayfaya dönüldüğünde aynı metin için tekrar arama/spinner tetiklenmez.
+  const isShowingSelected = Boolean(selectedAddress && searchQuery.trim() === selectedDisplay.trim());
+
   const { 
     data: addresses = [], 
     isFetching: isSearchFetching,
     error: searchError 
-  } = useAddressSearch(debouncedQuery);
+  } = useAddressSearch(isShowingSelected ? '' : debouncedQuery);
 
   useEffect(() => {
     if (selectedAddress) {
@@ -89,7 +92,7 @@ export function AddressSearch({
   // Devre dışı (2 karakterden kısa) sorgu TanStack'te sürekli `isPending` kalır; onu
   // "yükleniyor" saymak boş kutuda bile spinner'ı sonsuza dek döndürüyordu. Yalnızca
   // gerçekten arama yapılacak uzunlukta ve debounce/fetch sürerken yükleniyor denir.
-  const canSearch = searchQuery.trim().length >= SEARCH.MIN_QUERY_LENGTH;
+  const canSearch = !isShowingSelected && searchQuery.trim().length >= SEARCH.MIN_QUERY_LENGTH;
   const isDebouncing = searchQuery.trim() !== debouncedQuery.trim();
   const showLoading = isLoading || (canSearch && (isDebouncing || isSearchFetching));
   const shouldShowDropdown = isOpen && searchQuery.trim().length > 0;
@@ -128,21 +131,21 @@ export function AddressSearch({
           onChange={(e) => handleInputChange(e.target.value)}
           onFocus={handleInputFocus}
           className={cn(
-            "pl-11 pr-24 h-12 rounded-2xl border-[#BCC7D2] bg-[#F5F9F5] text-[#253341] font-medium placeholder:text-[#3E5164]/65 focus-visible:border-[#EC7D55] focus-visible:ring-2 focus-visible:ring-[#EC7D55]/45 shadow-xs",
-            selectedAddress && "border-[#EC7D55] bg-[#F5F9F5] ring-2 ring-[#EC7D55]/30 font-semibold"
+            "pl-11 h-12 rounded-2xl border-[#BCC7D2] bg-[#F5F9F5] text-[#253341] font-medium placeholder:text-[#3E5164]/65 focus-visible:border-[#EC7D55] focus-visible:ring-2 focus-visible:ring-[#EC7D55]/45 shadow-xs",
+            selectedAddress ? "pr-20 sm:pr-36 border-[#EC7D55] bg-[#F5F9F5] ring-2 ring-[#EC7D55]/30 font-semibold" : "pr-14"
           )}
           disabled={isLoading}
         />
         
         <div className="absolute inset-y-0 right-0 flex items-center gap-1.5 pr-3">
           {selectedAddress && (
-            <div className="flex items-center gap-1.5 bg-[#EC7D55] text-[#253341] px-2 py-1 rounded-xl text-xs font-bold shadow-2xs">
+            <div className="flex items-center gap-1 sm:gap-1.5 bg-[#EC7D55] text-[#253341] px-1.5 sm:px-2 py-1 rounded-xl text-xs font-bold shadow-2xs">
               <Check className="h-3.5 w-3.5 stroke-[3]" aria-hidden />
-              <span>Seçildi</span>
+              <span className="sr-only sm:not-sr-only">Seçildi</span>
               <button
                 type="button"
                 onClick={handleClear}
-                className="ml-1 p-0.5 rounded-full hover:bg-[#AB421C] hover:text-[#F5F9F5] transition-colors"
+                className="sm:ml-0.5 p-0.5 rounded-full hover:bg-[#AB421C] hover:text-[#F5F9F5] transition-colors"
                 aria-label="Adresi Temizle"
               >
                 <X className="h-3.5 w-3.5" aria-hidden />
@@ -156,10 +159,11 @@ export function AddressSearch({
           
           <button
             type="button"
-            onClick={() => setIsOpen(!isOpen)}
-            aria-expanded={isOpen}
-            aria-label={isOpen ? 'Adres önerilerini gizle' : 'Adres önerilerini göster'}
-            className="p-0.5 rounded-md text-[#3E5164] hover:text-[#253341] transition-colors cursor-pointer"
+            disabled={!searchQuery.trim()}
+            onClick={() => { if (searchQuery.trim()) setIsOpen(!isOpen); }}
+            aria-expanded={shouldShowDropdown}
+            aria-label={shouldShowDropdown ? 'Adres önerilerini gizle' : 'Adres önerilerini göster'}
+            className="p-0.5 rounded-md text-[#3E5164] hover:text-[#253341] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <ChevronDown
               className={cn(

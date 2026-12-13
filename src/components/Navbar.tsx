@@ -35,6 +35,24 @@ export default function Navbar() {
     selectedAddress?.neighborhood ||
     'Konum Seçilmedi';
 
+  const locationSummary = hasSelectedLocation ? (
+    <>
+      <span className="text-[#253341] truncate">{activeDistrict}</span>
+      <span className="bg-[#EC7D55] text-[#253341] px-1.5 py-0.5 rounded-md shrink-0">
+        {selectedMarketCount} Market
+      </span>
+    </>
+  ) : hasPickedLocation ? (
+    <>
+      <span className="text-[#253341] truncate">{activeDistrict}</span>
+      <span className="bg-[#F2A488] text-[#253341] px-1.5 py-0.5 rounded-md shrink-0">
+        market seçilmedi
+      </span>
+    </>
+  ) : (
+    <span className="text-[#3E5164]">Henüz Konum Seçilmedi</span>
+  );
+
   const handleNavClick = (e: React.MouseEvent, href: string, requiresLocation: boolean) => {
     if (requiresLocation && !hasSelectedLocation) {
       e.preventDefault();
@@ -80,25 +98,9 @@ export default function Navbar() {
         </Link>
 
         {/* Location Indicator Pill */}
-        <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#EDF3EE] border border-[#BCC7D2] text-xs font-bold text-[#253341]">
-          <MapPin className="h-4 w-4 text-[#AB421C] shrink-0" />
-          {hasSelectedLocation ? (
-            <span>
-              <span className="text-[#253341]">{activeDistrict}</span>{' '}
-              <span className="bg-[#EC7D55] text-[#253341] px-1.5 py-0.5 rounded-md ml-1">
-                {selectedMarketCount} Market
-              </span>
-            </span>
-          ) : hasPickedLocation ? (
-            <span>
-              <span className="text-[#253341]">{activeDistrict}</span>{' '}
-              <span className="bg-[#F2A488] text-[#253341] px-1.5 py-0.5 rounded-md ml-1">
-                market seçilmedi
-              </span>
-            </span>
-          ) : (
-            <span className="text-[#3E5164]">📍 Henüz Konum Seçilmedi</span>
-          )}
+        <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#EDF3EE] border border-[#BCC7D2] text-xs font-bold text-[#253341] max-w-xs min-w-0">
+          <MapPin className="h-4 w-4 text-[#AB421C] shrink-0" aria-hidden />
+          {locationSummary}
         </div>
 
         {/* Navigation Links */}
@@ -159,6 +161,17 @@ export default function Navbar() {
             })}
           </nav>
         </div>
+      </div>
+
+      {/* Tablet & Mobile Location Strip */}
+      <div className="lg:hidden border-t border-[#BCC7D2]/70 bg-[#EDF3EE]/95 px-4 py-1.5">
+        <Link
+          href="/"
+          className="container mx-auto flex items-center justify-center gap-2 text-xs font-bold text-[#253341] min-w-0"
+        >
+          <MapPin className="h-3.5 w-3.5 text-[#AB421C] shrink-0" aria-hidden />
+          {locationSummary}
+        </Link>
       </div>
 
       {/* Warning Alert Banner when user clicks without location */}

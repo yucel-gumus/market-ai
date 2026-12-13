@@ -18,14 +18,14 @@ export const useMarketSearch = (request: MarketSearchRequest | null) => {
       request.distance > 0
     ),
     
-    staleTime: 2 * 60 * 1000,
-    gcTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
     
     // Yalnızca ağ/5xx hataları yeniden denenir; 400 doğrulama ve 429 hız sınırı kesin hatadır.
     retry: (failureCount, error) => isRetryableError(error) && failureCount < 3,
     
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
     refetchOnReconnect: true,
     meta: {
       errorMessage: (error: Error) => getErrorMessage(error)

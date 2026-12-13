@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { StoreBadge } from '@/components/StoreBadge';
 import { useModalDialog } from '@/lib/useModalDialog';
+import { formatCurrency } from '@/lib/stringUtils';
 import dynamic from 'next/dynamic';
 
 const DynamicMap = dynamic(() => import('@/components/DynamicMap.jsx'), {
@@ -88,7 +89,7 @@ export function RouteModal({
               <div className="text-xs font-semibold text-[#3E5164]">Tahmini Süre</div>
             </div>
             <div className="text-center p-2 rounded-xl bg-[#EC7D55]/30 border border-[#EC7D55]">
-              <div className="text-lg font-bold font-heading text-[#253341]">{totalCost !== undefined ? `₺${totalCost.toFixed(2)}` : '—'}</div>
+              <div className="text-lg font-bold font-heading text-[#253341]">{totalCost !== undefined ? formatCurrency(totalCost) : '—'}</div>
               <div className="text-xs font-bold text-[#253341]">Sepet toplamı</div>
             </div>
           </div>
@@ -140,7 +141,7 @@ interface SingleRouteStepCardProps {
 }
 
 function SingleRouteStepCard({ selectedStore, routeInfo, totalCost }: SingleRouteStepCardProps) {
-  const totalLabel = totalCost !== undefined ? `₺${totalCost.toFixed(2)}` : '—';
+  const totalLabel = totalCost !== undefined ? formatCurrency(totalCost) : '—';
   return (
     <Card className="p-4 bg-[#DCE3EA] border-[#BCC7D2] shadow-2xs rounded-2xl space-y-3">
       <div className="flex items-center justify-between gap-3">

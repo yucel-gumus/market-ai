@@ -1,3 +1,12 @@
+const tryCurrencyFormatter = new Intl.NumberFormat('tr-TR', {
+  style: 'currency',
+  currency: 'TRY',
+});
+
+export function formatCurrency(amount: number): string {
+  return tryCurrencyFormatter.format(amount);
+}
+
 export function normalizeString(str: string): string {
   return str
     .toLocaleLowerCase('tr-TR')

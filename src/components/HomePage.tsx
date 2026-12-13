@@ -173,8 +173,8 @@ export default function HomePage() {
           )}
         </div>
 
-        {/* Modern Footer */}
-        <footer className="text-center pt-8 pb-12 border-t border-[#BCC7D2]/80 space-y-2">
+        {/* Platform özeti (tek contentinfo landmark layout.tsx içindedir) */}
+        <section aria-label="Platform özeti" className="text-center pt-8 pb-12 border-t border-[#BCC7D2]/80 space-y-2">
           <div className="flex items-center justify-center gap-2 text-xs font-bold text-[#253341]">
             <ShieldCheck className="h-4 w-4 text-[#AB421C]" />
             <span>MarketAI • Akıllı Alışveriş ve Market Deneyimi</span>
@@ -182,7 +182,7 @@ export default function HomePage() {
           <p className="text-[11px] font-semibold text-[#3E5164]">
             Konumunuza en yakın marketler, gerçek fiyatlar ve tarifinize göre akıllı sepet.
           </p>
-        </footer>
+        </section>
       </div>
     </div>
   );

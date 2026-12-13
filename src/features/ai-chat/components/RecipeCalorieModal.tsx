@@ -44,10 +44,10 @@ export function RecipeCalorieModal({
       ref={recipeDialogRef}
       aria-labelledby="recipe-modal-title"
       {...({ closedby: 'any' } as Record<string, string>)}
-      className="mwg-dialog mwg-dialog-scale m-auto w-[calc(100%-2rem)] max-w-5xl rounded-3xl shadow-2xl"
+      className="mwg-dialog m-auto w-[calc(100%-2rem)] max-w-5xl rounded-3xl shadow-2xl"
     >
       {isOpen && recipeData ? (
-        <div className="max-h-[90vh] w-full overflow-hidden rounded-3xl bg-[#EDF3EE] border border-[#BCC7D2]">
+        <div className="isolate opacity-100 max-h-[90vh] w-full overflow-hidden rounded-3xl bg-[#EDF3EE] border border-[#BCC7D2]">
           <div className="relative bg-[#DCE3EA] p-6 border-b border-[#BCC7D2] text-[#253341]">
             <button
               type="button"
@@ -128,7 +128,9 @@ export function RecipeCalorieModal({
                   <Utensils className="h-5 w-5 text-[#AB421C] stroke-[2.5]" /> Hazırlanışı
                 </h3>
                 <ol className="space-y-3">
-                  {recipeData.steps?.map((step: string, idx: number) => (
+                  {recipeData.steps?.map((step: string, idx: number) => {
+                    const cleanStep = step.replace(/^(?:adım\s*)?\d+\s*[:.)\-]\s*/i, '').trim() || step;
+                    return (
                     <li
                       key={idx}
                       className="flex gap-3 rounded-xl bg-[#EDF3EE] p-3 text-sm font-medium text-[#253341] border border-[#BCC7D2]"
@@ -136,9 +138,10 @@ export function RecipeCalorieModal({
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#EC7D55] text-xs font-bold text-[#253341]">
                         {idx + 1}
                       </span>
-                      <span>{step}</span>
+                      <span>{cleanStep}</span>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ol>
               </div>
             </div>

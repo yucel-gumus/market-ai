@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatBranchName, normalizeString } from './stringUtils';
+import { formatBranchName, formatCurrency, normalizeString } from './stringUtils';
+
+describe('formatCurrency', () => {
+  it('tutarları tr-TR para birimi biçiminde gösterir', () => {
+    expect(formatCurrency(11.5)).toContain('11,50');
+    expect(formatCurrency(1009.45)).toContain('1.009,45');
+  });
+});
 
 describe('normalizeString', () => {
   it('normalizes Turkish characters', () => {

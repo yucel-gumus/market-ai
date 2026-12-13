@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ShoppingCart, Package, MapPin } from 'lucide-react';
+import { ShoppingCart, Package, MapPin, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { StoreBadge } from '@/components/StoreBadge';
 import { coordsOf, depotDiscountInfo, itemQuantity, validPrice } from '@/lib/shoppingUtils';
+import { formatBranchList, projectPlanForCart } from '@/lib/applyConsolidation';
 import type { ConsolidationPlan, ConsolidationPlans, OptimizedShopping, MarketGroup, ProductDepotInfo, ShoppingMode } from '@/types';
-import { formatBranchName } from '@/lib/stringUtils';
+import { formatBranchName, formatCurrency as money } from '@/lib/stringUtils';
 
 interface Props {
   optimization: OptimizedShopping;
@@ -24,15 +25,15 @@ interface Props {
   /** Sunucunun tek/iki şube planları: sepeti değiştirerek uygulanır (ürün ikamesi + şube sabitleme). */
   plans?: ConsolidationPlans | null;
   onApplyPlan?: (plan: ConsolidationPlan) => void;
+  removedIngredients?: string[];
 }
 
-const money = (amount: number) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(amount);
 const labels: Record<ShoppingMode, string> = { single: 'Tek mağaza', two: 'En fazla iki mağaza', cheapest: 'Ürün toplamı en düşük' };
 const dateLabel = (date: string) => new Date(date).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' });
 
 export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuantityChange, onRefreshPrices,
   isRefreshing, refreshMessage, onViewRoute, onViewSingleRoute, onClearCart, onRemoveItem, recipeProductIds = [],
-  plans = null, onApplyPlan }: Props) {
+  plans = null, onApplyPlan, removedIngredients = [] }: Props) {
   const { marketGroups, totalCost, marketCount, options = [], singleStoreCost, totalSavings,
     extraWalkMinutes, oldestPriceCheck, hasUnknownPriceChecks, unavailableProducts = [] } = optimization;
   const count = optimization.totalQuantity ?? marketGroups.reduce((sum, group) => sum + group.items.reduce((n, item) => n + itemQuantity(item), 0), 0);
@@ -65,7 +66,15 @@ export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuanti
       <CardHeader className="pb-3 border-b border-[#BCC7D2]/80">
         <CardTitle className="flex flex-wrap items-center justify-between gap-3">
           <span className="flex items-center gap-2 text-[#253341] font-bold text-lg"><ShoppingCart className="h-5 w-5 text-[#AB421C]" /> Alışveriş Sepeti ({count} adet)</span>
-          <Button onClick={onClearCart} variant="ghost" size="sm">Sepeti temizle</Button>
+          <Button
+            onClick={onClearCart}
+            variant="outline"
+            size="sm"
+            className="h-9 gap-1.5 rounded-xl border-[#BCC7D2] bg-[#EDF3EE] text-[#AB421C] hover:bg-[#F2A488]/30 hover:border-[#AB421C] hover:text-[#AB421C] text-xs font-bold"
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden />
+            Sepeti temizle
+          </Button>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
@@ -95,7 +104,13 @@ export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuanti
             ))}
           </div>
         </fieldset>
-        {mode !== optimization.mode && <p role="status" className="text-sm text-[#3E5164]">Seçtiğiniz mağaza sınırı bu sepeti karşılamıyor. Tüm ürünleri koruyan en düşük ürün toplamı gösteriliyor.</p>}
+        {mode !== optimization.mode && (
+          <p role="status" className="text-sm text-[#3E5164]">
+            {hasRecipeSplit
+              ? 'Sepette bu tarif dışındaki ürünler de bulunduğu için tüm sepet seçtiğiniz mağaza sınırına sığmıyor. Tüm ürünleri koruyan en düşük ürün toplamı gösteriliyor.'
+              : 'Seçtiğiniz mağaza sınırı bu sepeti karşılamıyor. Tüm ürünleri koruyan en düşük ürün toplamı gösteriliyor.'}
+          </p>
+        )}
         <p className="text-xs text-[#3E5164]">Seçenekler aynı ürünleri ve adetleri karşılaştırır. Yol ve zaman maliyeti ürün toplamına dahil değildir. Yürüyüş süreleri kuş uçuşu mesafeye göre yaklaşık hesaplanır; eve dönüş ve mağazada geçirilen süre dahil değildir.</p>
         <dl className="grid grid-cols-2 gap-3 rounded-xl bg-[#EDF3EE] border border-[#BCC7D2] p-3 sm:grid-cols-4">
           <Stat title="Seçilen sepet" value={unavailableProducts.length ? 'Yenileme gerekli' : money(totalCost)} />
@@ -105,18 +120,25 @@ export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuanti
         </dl>
         {planModes.map(planMode => {
           const plan = plans![planMode]!;
-          const branchLabel = plan.branches.map(branch => branch.marketAdi || branch.depotName || branch.depotId).join(' + ');
-          const sign = plan.delta > 0 ? '+' : plan.delta < 0 ? '−' : '';
+          const projected = projectPlanForCart(plan, removedIngredients);
+          if (!projected.items.length) return null;
+          const branchLabel = formatBranchList(plan.branches);
+          const sign = projected.displayDelta > 0 ? '+' : projected.displayDelta < 0 ? '−' : '';
+          const deltaNote = projected.deltaIsEstimate
+            ? ' (çıkarılan ürünler hariç)'
+            : projected.hasSameProductDepotDiff
+              ? ' (aynı ürünlerin şube farkı dahil)'
+              : '';
           return (
             <div key={planMode} role="status" className="rounded-xl border border-[#EC7D55] bg-[#DBE6DD] p-3 space-y-2">
               <p className="text-sm font-bold text-[#253341]">{labels[planMode]} planı hazır{planScope}: {branchLabel} · {money(plan.total)}</p>
               <p className="text-xs text-[#3E5164]">
-                {plan.switches.length ? `${plan.switches.length} ürün değişir` : 'Ürünler aynı kalır, yalnızca şube sabitlenir'}
-                {' · '}mevcut seçime göre fark <span className="whitespace-nowrap">{sign}{money(Math.abs(plan.delta))}</span>
+                {projected.switches.length ? `${projected.switches.length} ürün değişir` : 'Ürünler aynı kalır, yalnızca şube sabitlenir'}
+                {' · '}mevcut seçime göre fark <span className="whitespace-nowrap">{sign}{money(Math.abs(projected.displayDelta))}</span>{deltaNote}
               </p>
-              {plan.switches.length > 0 && (
+              {projected.switches.length > 0 && (
                 <ul className="space-y-0.5 text-xs text-[#3E5164]">
-                  {plan.switches.map(item => (
+                  {projected.switches.map(item => (
                     <li key={item.ingredient}>
                       • {item.ingredient}: {item.fromTitle ?? '—'} → {item.toTitle ?? '—'}
                       {typeof item.delta === 'number' && (
@@ -130,7 +152,7 @@ export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuanti
               )}
               {onApplyPlan && (
                 <Button type="button" size="sm" onClick={() => { setAppliedPlanModes(prev => ({ ...prev, [planMode]: true })); onApplyPlan(plan); onModeChange(planMode); }}>
-                  Planı uygula ({plan.switches.length ? `${plan.switches.length} ürün değişir` : 'şube sabitlenir'})
+                  Planı uygula ({projected.switches.length ? `${projected.switches.length} ürün değişir` : 'şube sabitlenir'})
                 </Button>
               )}
             </div>

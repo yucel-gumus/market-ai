@@ -1,14 +1,14 @@
 'use client';
 
 import { useId, useRef } from 'react';
-import { X, Navigation, Clock, MapPin, Package, Car } from 'lucide-react';
+import { X, Navigation, Clock, MapPin, Car } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { StoreBadge } from '@/components/StoreBadge';
+import { ProductThumbnail } from '@/components/ProductThumbnail';
 import { RouteStep, SearchSettings } from '@/types';
 import { useModalDialog } from '@/lib/useModalDialog';
-import { formatBranchName } from '@/lib/stringUtils';
-import Image from 'next/image';
+import { formatBranchName, formatCurrency } from '@/lib/stringUtils';
 import dynamic from 'next/dynamic';
 import { itemQuantity } from '@/lib/shoppingUtils';
 
@@ -50,10 +50,16 @@ export function MultiStoreRouteModal({
   // durak bacaklarının toplamıdır. Bacak verisi boş/eksikse özet tek başına kullanılır
   // (boş dizi toplamı 0 olduğu için "length" kontrolü şart).
   const hasLegs = Boolean(realRouteLegs?.length);
-  const legDistance = hasLegs ? realRouteLegs!.reduce((sum, leg) => sum + leg.distance, 0) : undefined;
   const legTime = hasLegs ? realRouteLegs!.reduce((sum, leg) => sum + leg.time, 0) : undefined;
   const useRealRoute = hasLegs || realRouteDistance !== undefined || realRouteTime !== undefined;
-  const totalDistance = legDistance ?? realRouteDistance ?? routeSteps.reduce((sum, step) => sum + (step.distanceFromPrevious || 0), 0);
+  const hideEstimates = useRealRoute && !hasLegs;
+  const stepDistances = routeSteps.map((step, index) =>
+    realRouteLegs?.[index]?.distance ?? (hideEstimates ? 0 : (step.distanceFromPrevious || 0))
+  );
+  // Özet mesafe ile aşağıda 1 ondalık gösterilen durak mesafeleri her zaman birebir aynı toplamı verir.
+  const totalDistance = hideEstimates && realRouteDistance !== undefined
+    ? realRouteDistance
+    : stepDistances.reduce((sum, distance) => sum + Math.round(Number(distance.toFixed(1)) * 10), 0) / 10;
   const totalTime = legTime ?? realRouteTime ?? routeSteps.reduce((sum, step) => sum + (step.estimatedTime || 0), 0);
   const totalCost = routeSteps.reduce(
     (sum, step) => sum + step.items.reduce((itemSum, item) => itemSum + Number(item.selectedDepot.price) * itemQuantity(item), 0),
@@ -107,7 +113,7 @@ export function MultiStoreRouteModal({
               <div className="text-xs font-semibold text-[#3E5164]">Tahmini Süre</div>
             </div>
             <div className="text-center p-2 rounded-xl bg-[#EC7D55]/30 border border-[#EC7D55]">
-              <div className="text-lg font-bold font-heading text-[#253341]">₺{totalCost.toFixed(2)}</div>
+              <div className="text-lg font-bold font-heading text-[#253341]">{formatCurrency(totalCost)}</div>
               <div className="text-xs font-bold text-[#253341]">Toplam Tutar</div>
             </div>
           </div>
@@ -122,7 +128,7 @@ export function MultiStoreRouteModal({
               
               <div className="space-y-3 max-h-[400px] overflow-y-auto pr-1 custom-scrollbar">
                 {routeSteps.map((step, index) => (
-                  <RouteStepCard key={index} step={step} leg={realRouteLegs?.[index]} hideEstimate={useRealRoute && !realRouteLegs?.length} />
+                  <RouteStepCard key={index} step={step} leg={realRouteLegs?.[index]} hideEstimate={hideEstimates} />
                 ))}
               </div>
             </div>
@@ -198,7 +204,7 @@ function RouteStepCard({ step, leg, hideEstimate }: RouteStepCardProps) {
           </div>
         </div>
         <div className="text-xs font-bold text-[#253341] bg-[#DBE6DD] border border-[#BCC7D2] px-2.5 py-1 rounded-xl shrink-0">
-          ₺{stepTotal.toFixed(2)}
+          {formatCurrency(stepTotal)}
         </div>
       </div>
       
@@ -206,19 +212,13 @@ function RouteStepCard({ step, leg, hideEstimate }: RouteStepCardProps) {
         {step.items.map((item) => (
           <div key={item.product.id} className="flex items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2.5 text-[#3E5164] min-w-0 flex-1">
-              <div className="relative h-9 w-9 shrink-0 rounded-xl bg-[#F5F9F5] border border-[#BCC7D2] overflow-hidden flex items-center justify-center p-0.5 shadow-2xs">
-                {item.product.imageUrl ? (
-                  <Image
-                    src={item.product.imageUrl}
-                    alt={item.product.title}
-                    fill
-                    unoptimized
-                    className="object-contain p-0.5"
-                  />
-                ) : (
-                  <Package className="h-4 w-4 text-[#AB421C] stroke-[2]" />
-                )}
-              </div>
+              <ProductThumbnail
+                src={item.product.imageUrl}
+                alt={item.product.title}
+                className="h-9 w-9 rounded-xl p-0.5"
+                imageClassName="object-contain p-0.5"
+                iconClassName="h-4 w-4 text-[#AB421C] stroke-[2]"
+              />
               <div className="min-w-0 flex-1">
                 <span className="line-clamp-1 font-bold text-[#253341]">{item.product.title}</span>
                 {item.product.refinedVolumeOrWeight && (
@@ -226,7 +226,7 @@ function RouteStepCard({ step, leg, hideEstimate }: RouteStepCardProps) {
                 )}
               </div>
             </div>
-            <span className="font-bold text-[#253341] shrink-0">{itemQuantity(item)} adet · ₺{(Number(item.selectedDepot.price) * itemQuantity(item)).toFixed(2)}</span>
+            <span className="font-bold text-[#253341] shrink-0">{itemQuantity(item)} adet · {formatCurrency(Number(item.selectedDepot.price) * itemQuantity(item))}</span>
           </div>
         ))}
       </div>

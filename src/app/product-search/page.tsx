@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Home, Search } from 'lucide-react';
+import { ChevronDown, Home, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { InlineAlert } from '@/components/ui/inline-alert';
@@ -159,7 +159,7 @@ export default function ProductSearchPage() {
               Canlı Ürün Fiyat Arama
             </h1>
             <p className="text-xs font-semibold text-[#3E5164]">
-              Ürün adını yazın. Seçili şubelerdeki tüm sonuçlar sayfa sayfa yüklenir.
+              Ürün adını yazın. Seçili şubelerdeki ilk sonuçlar otomatik yüklenir; devamını tek tıkla açabilirsiniz.
             </p>
           </CardHeader>
           <CardContent className="pt-6 space-y-4">
@@ -175,27 +175,30 @@ export default function ProductSearchPage() {
                 }}
                 className={
                   onlyDiscounted
-                    ? 'h-8 rounded-xl bg-[#EC7D55] text-[#253341] hover:bg-[#AB421C] hover:text-[#F5F9F5] text-xs font-bold'
-                    : 'h-8 rounded-xl border-[#BCC7D2] bg-[#F5F9F5] text-[#253341] hover:bg-[#DBE6DD] text-xs font-bold'
+                    ? 'h-9 rounded-xl bg-[#EC7D55] text-[#253341] hover:bg-[#AB421C] hover:text-[#F5F9F5] text-xs font-bold'
+                    : 'h-9 rounded-xl border-[#BCC7D2] bg-[#F5F9F5] text-[#253341] hover:bg-[#DBE6DD] text-xs font-bold'
                 }
               >
                 Sadece indirimliler
               </Button>
               <label className="flex items-center gap-2 text-xs font-semibold text-[#3E5164]">
                 <span>Sırala:</span>
-                <select
-                  aria-label="Ürün sıralama"
-                  value={sortOrder}
-                  onChange={(e) => {
-                    setSortOrder(e.target.value as ProductSortOrder);
-                    if (searchQuery.trim().length >= SEARCH.MIN_QUERY_LENGTH) setIsDropdownOpen(true);
-                  }}
-                  className="h-8 rounded-xl border border-[#BCC7D2] bg-[#F5F9F5] px-2.5 text-xs font-semibold text-[#253341] focus:border-[#EC7D55] focus:outline-none"
-                >
-                  <option value="relevance">Önerilen</option>
-                  <option value="lowest_price">En düşük fiyat</option>
-                  <option value="offer_unit_price">En düşük birim fiyat</option>
-                </select>
+                <div className="relative flex items-center">
+                  <select
+                    aria-label="Ürün sıralama"
+                    value={sortOrder}
+                    onChange={(e) => {
+                      setSortOrder(e.target.value as ProductSortOrder);
+                      if (searchQuery.trim().length >= SEARCH.MIN_QUERY_LENGTH) setIsDropdownOpen(true);
+                    }}
+                    className="h-9 appearance-none rounded-xl border border-[#BCC7D2] bg-[#F5F9F5] pl-3 pr-8 text-xs font-semibold text-[#253341] focus:border-[#EC7D55] focus:outline-none cursor-pointer"
+                  >
+                    <option value="relevance">Önerilen</option>
+                    <option value="lowest_price">En düşük fiyat</option>
+                    <option value="offer_unit_price">En düşük birim fiyat</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#3E5164]" aria-hidden />
+                </div>
               </label>
             </div>
             <div className="relative">
@@ -227,7 +230,6 @@ export default function ProductSearchPage() {
                 isOpen={isDropdownOpen}
                 onClose={() => setIsDropdownOpen(false)}
                 onAddToCart={addToCart}
-                onProductAdded={handleClearSearch}
                 isProductInCart={isProductInCart}
                 preserveOrder={sortOrder !== 'relevance'}
               />

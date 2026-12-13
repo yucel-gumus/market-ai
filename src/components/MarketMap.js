@@ -89,13 +89,25 @@ const MapWrapper = ({ userLocation, markets, hiddenMarkets = new Set(), onMarker
 
     map.on('error', (e) => console.warn('Map error:', e));
 
-    setTimeout(() => {
-      if (map && mapInstanceRef.current) {
-        try { map.invalidateSize(); } catch (error) { console.warn('Map invalidateSize error:', error); }
-      }
-    }, 100);
+    const scheduleInvalidate = () => {
+      try {
+        if (mapInstanceRef.current?.map) {
+          mapInstanceRef.current.map.invalidateSize({ animate: false });
+        }
+      } catch (error) { console.warn('Map invalidateSize error:', error); }
+    };
+
+    const timerA = setTimeout(scheduleInvalidate, 100);
+    const timerB = setTimeout(scheduleInvalidate, 450);
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => scheduleInvalidate())
+      : null;
+    if (resizeObserver) resizeObserver.observe(mapElement);
 
     return () => {
+      clearTimeout(timerA);
+      clearTimeout(timerB);
+      resizeObserver?.disconnect();
       const mapInstance = mapInstanceRef.current;
       if (!mapInstance) return;
       const { map, userMarker, markers } = mapInstance;
@@ -182,17 +194,19 @@ const MapWrapper = ({ userLocation, markets, hiddenMarkets = new Set(), onMarker
         ? `<div style="display: inline-flex; align-items: center; justify-content: center; padding: 5px 12px; border-radius: 10px; background: #F5F9F5; border: 1px solid #BCC7D2; margin-bottom: 6px;"><img src="${escapeHtml(rawLogo)}" alt="${escapeHtml(theme.label)}" width="56" height="24" style="width: 56px; height: 24px; object-fit: contain;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" /><span style="display: none; color: #253341; font-weight: 800; font-size: 12px;">${escapeHtml(theme.label)}</span></div>`
         : `<div style="display: inline-block; padding: 4px 10px; border-radius: 10px; background: ${theme.bg}; color: ${theme.text}; border: 1px solid ${theme.border}; font-weight: 800; font-size: 12px; margin-bottom: 6px;">${escapeHtml(theme.label)}</div>`;
 
+      const distanceValue = Number(market.distance);
+      const formattedDistance = Number.isFinite(distanceValue) ? distanceValue.toFixed(2) : String(market.distance ?? '');
       const popupHtml = `
         <div style="text-align: center; min-width: 200px; padding: 10px; background: #EDF3EE; border-radius: 14px; font-family: sans-serif;">
           ${popupBrandHtml}
-          <div style="margin-bottom: 4px; font-size: 13px; color: #253341; font-weight: 700;">${escapeHtml(market.name)}</div>
+          <div style="margin-bottom: 4px; font-size: 13px; color: #253341; font-weight: 700;">${escapeHtml(theme.label)}</div>
           <div style="margin-bottom: 8px; font-size: 11px; color: #3E5164; line-height: 1.3;">${escapeHtml(market.branchName || market.address)}</div>
           <div style="
             background: #DBE6DD; border: 1px solid #BCC7D2;
             color: #253341; padding: 5px 12px; border-radius: 12px;
             font-weight: bold; font-size: 11px; display: inline-block;
             margin-bottom: 6px; box-shadow: 0 2px 4px rgba(37, 51, 65, 0.12);
-          ">📍 ${escapeHtml(market.distance)} km uzaklıkta</div>
+          ">📍 ${escapeHtml(formattedDistance)} km uzaklıkta</div>
           ${isHidden ? '<div style="margin-top: 6px; font-size: 10px; color: #253341; font-weight: 700; background: #F2A488; padding: 3px 8px; border-radius: 10px; display: inline-block;">Filtrelenmiş</div>'
           : '<div style="margin-top: 6px; font-size: 10px; color: #253341; font-weight: 700; background: #EC7D55; padding: 3px 8px; border-radius: 10px; display: inline-block;">Seçilmiş</div>'}
         </div>

@@ -5,10 +5,10 @@ import { describeFailure, isServiceFailure, toErrorMessage } from '@/lib/errorUt
 import { LlmService } from '@/services/llmService';
 import { buildIngredientMatches, type IngredientMatch } from '@/lib/ingredientSelection';
 import { branchForProduct } from '@/lib/branchSelection';
-import { planCartChanges } from '@/lib/applyConsolidation';
+import { formatBranchList, planCartChanges } from '@/lib/applyConsolidation';
 import { recipePackageQuantity, type IngredientRequirement } from '@/lib/recipeQuantity';
 import { sessionMatchesSelection } from '@/lib/locationSession';
-import { normalizeString } from '@/lib/stringUtils';
+import { formatCurrency, normalizeString } from '@/lib/stringUtils';
 import { useAppStore } from '@/store/useAppStore';
 import type { ConsolidationPlan, ConsolidationPlans, Product } from '@/types';
 
@@ -287,10 +287,10 @@ export function useRecipePipeline({ addManyToCart, removeFromCart, setItemDepot 
     const applied = changes.productIds;
     setRecipeAddedIds(prev => [...new Set([...prev.filter(id => !changes.removes.includes(id)), ...applied])]);
     const switches = changes.switches.map(item => `${item.ingredient}: ${item.fromTitle ?? '—'} → ${item.toTitle ?? '—'}`);
-    const label = plan.branches.map(branch => branch.marketAdi || branch.depotName || branch.depotId).join(' + ');
+    const label = formatBranchList(plan.branches);
     const planMatchesBaseline = removedIngredients.length === 0 && changes.adds.every(change => change.quantity === 1);
     const delta = planMatchesBaseline && Number.isFinite(plan.delta)
-      ? `, sepet farkı ${plan.delta > 0 ? '+' : plan.delta < 0 ? '−' : ''}₺${Math.abs(plan.delta).toFixed(2)}`
+      ? `, sepet farkı ${plan.delta > 0 ? '+' : plan.delta < 0 ? '−' : ''}${formatCurrency(Math.abs(plan.delta))}`
       : ', güncel sepet toplamı aşağıda güncellendi';
     const head = applied.length
       ? `${label} planı uygulandı: ${applied.length} kalem${delta}.`

@@ -1,5 +1,60 @@
-import { normalizeString } from '@/lib/stringUtils';
-import type { ConsolidationPlan, Product } from '@/types';
+import { getStoreTheme } from '@/lib/marketUtils';
+import { formatBranchName, normalizeString } from '@/lib/stringUtils';
+import type { ConsolidationBranch, ConsolidationItem, ConsolidationPlan, ConsolidationSwitch, Product } from '@/types';
+
+/** Konsolidasyon planındaki şubeleri ham anahtar yerine okunur marka adıyla birleştirir (`a101` → `A101`). */
+export function formatBranchList(branches: readonly ConsolidationBranch[]): string {
+  return branches
+    .map(branch =>
+      branch.marketAdi
+        ? getStoreTheme(branch.marketAdi).label
+        : (branch.depotName ? formatBranchName(branch.depotName) : branch.depotId),
+    )
+    .join(' + ');
+}
+
+export interface ProjectedConsolidationPlan {
+  items: ConsolidationItem[];
+  switches: ConsolidationSwitch[];
+  /** Plan önizlemesinde gösterilecek fiyat farkı (çıkarılan malzemeler varsa yalnızca aktif kalemlerden hesaplanır). */
+  displayDelta: number;
+  hasSameProductDepotDiff: boolean;
+  deltaIsEstimate: boolean;
+}
+
+/**
+ * Kullanıcı bazı malzemeleri sepetten çıkardıysa plan önizlemesini ve switch listesini
+ * aktif malzemelere göre daraltır (çıkarılan kalemi "değişir" diye göstermez).
+ */
+export function projectPlanForCart(
+  plan: ConsolidationPlan,
+  removedIngredients: readonly string[] = [],
+): ProjectedConsolidationPlan {
+  const removed = new Set(removedIngredients.map(normalizeString));
+  const items = removed.size
+    ? plan.items.filter(item => !removed.has(normalizeString(item.ingredient)))
+    : plan.items;
+  const switches = removed.size
+    ? plan.switches.filter(sw => !removed.has(normalizeString(sw.ingredient)))
+    : plan.switches;
+
+  const switchDeltaSum = switches.reduce(
+    (sum, sw) => (typeof sw.delta === 'number' && Number.isFinite(sw.delta) ? sum + sw.delta : sum),
+    0,
+  );
+  const hasRemovedItems = removed.size > 0 && (items.length < plan.items.length || switches.length < plan.switches.length);
+  const deltaIsEstimate = hasRemovedItems;
+  const displayDelta = deltaIsEstimate ? switchDeltaSum : plan.delta;
+  const hasSameProductDepotDiff = !deltaIsEstimate && Number.isFinite(plan.delta) && Math.abs(plan.delta - switchDeltaSum) >= 0.01;
+
+  return {
+    items,
+    switches,
+    displayDelta,
+    hasSameProductDepotDiff,
+    deltaIsEstimate,
+  };
+}
 
 /** Sepetteki malzeme başına mevcut seçim (plan uygulanırken karşılaştırma için). */
 export interface CurrentIngredientPick {

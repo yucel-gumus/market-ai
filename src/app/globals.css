@@ -133,11 +133,6 @@ dialog.mwg-dialog {
   border: 0;
   background: transparent;
   color: #253341;
-  opacity: 0;
-  transition-property: opacity, transform, display, overlay;
-  transition-duration: 0.25s;
-  transition-timing-function: ease-out;
-  transition-behavior: allow-discrete;
 }
 
 dialog.mwg-dialog:modal {
@@ -147,56 +142,24 @@ dialog.mwg-dialog:modal {
 dialog.mwg-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgba(37, 51, 65, 0);
+  background-color: rgba(37, 51, 65, 0.6);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  transition-property: background-color, display, overlay;
-  transition-duration: 0.25s;
-  transition-timing-function: ease-out;
-  transition-behavior: allow-discrete;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  dialog.mwg-dialog.mwg-dialog-scale {
-    transform: scale(0.96);
-  }
+dialog.mwg-dialog[data-closing] {
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
 }
 
-dialog.mwg-dialog[open]:where(:not([data-closing])) {
-  opacity: 1;
-}
-
-@starting-style {
-  dialog.mwg-dialog[open]:where(:not([data-closing])) {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  dialog.mwg-dialog.mwg-dialog-scale[open]:where(:not([data-closing])) {
-    transform: scale(1);
-  }
-
-  @starting-style {
-    dialog.mwg-dialog.mwg-dialog-scale[open]:where(:not([data-closing])) {
-      transform: scale(0.96);
-    }
-  }
-}
-
-dialog.mwg-dialog[open]:where(:not([data-closing]))::backdrop {
-  background-color: rgba(37, 51, 65, 0.6);
-}
-
-@starting-style {
-  dialog.mwg-dialog[open]:where(:not([data-closing]))::backdrop {
-    background-color: rgba(37, 51, 65, 0);
-  }
+dialog.mwg-dialog[data-closing]::backdrop {
+  background-color: rgba(37, 51, 65, 0);
+  transition: background-color 0.15s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  dialog.mwg-dialog,
-  dialog.mwg-dialog::backdrop {
-    transition-duration: 0.1s;
+  dialog.mwg-dialog[data-closing],
+  dialog.mwg-dialog[data-closing]::backdrop {
+    transition-duration: 0.05s;
   }
 }

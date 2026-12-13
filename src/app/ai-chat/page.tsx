@@ -199,13 +199,13 @@ export default function AiChatPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#EDF3EE] via-[#DBE6DD]/50 to-[#DCE3EA]/40 text-[#253341] py-8 px-4">
-      <div className="container mx-auto max-w-4xl space-y-6">
+    <div className="min-h-screen bg-gradient-to-b from-[#EDF3EE] via-[#DBE6DD]/50 to-[#DCE3EA]/40 text-[#253341] py-4 sm:py-8 px-4">
+      <div className="container mx-auto max-w-4xl space-y-4 sm:space-y-6">
 
         {/* Hero Header */}
-        <div className="text-center space-y-2 pt-1 sm:pt-2">
-          <div className="inline-flex items-center justify-center p-2 sm:p-3 rounded-3xl bg-[#DCE3EA] border border-[#BCC7D2] text-[#253341] shadow-2xs mb-1 sm:mb-2">
-            <ChefHat className="h-8 w-8 sm:h-10 sm:w-10 text-[#AB421C] stroke-[2.2]" aria-hidden />
+        <div className="text-center space-y-1.5 sm:space-y-2 pt-0 sm:pt-2">
+          <div className="inline-flex items-center justify-center p-2 sm:p-3 rounded-3xl bg-[#DCE3EA] border border-[#BCC7D2] text-[#253341] shadow-2xs mb-0.5 sm:mb-2">
+            <ChefHat className="h-7 w-7 sm:h-10 sm:w-10 text-[#AB421C] stroke-[2.2]" aria-hidden />
           </div>
           <h1 className="text-2xl font-extrabold font-heading text-[#253341] sm:text-4xl tracking-tight">
             Yemek Tarifi ve Malzeme Asistanı
@@ -247,8 +247,8 @@ export default function AiChatPage() {
         )}
 
         {/* Main Process Card */}
-        <Card className="bg-[#DCE3EA] border-[#BCC7D2] shadow-md rounded-3xl p-4 sm:p-6">
-          <CardContent className="pt-2">
+        <Card className="bg-[#DCE3EA] border-[#BCC7D2] shadow-md rounded-3xl p-3 sm:p-6">
+          <CardContent className="px-2 sm:px-6 pt-1 sm:pt-2">
             {/* Modal for Recipe Details & Calories */}
             <RecipeCalorieModal
               isOpen={showRecipeModal}
@@ -329,12 +329,12 @@ export default function AiChatPage() {
 
             {/* STEP 1: INPUT */}
             {pipeline.currentStep === 'input' && (
-              <div className="text-center space-y-6 py-1 sm:py-4">
-                <div className="mx-auto w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-[#EDF3EE] border border-[#BCC7D2] flex items-center justify-center text-[#253341] shadow-2xs">
-                  <ChefHat className="h-7 w-7 sm:h-10 sm:w-10 text-[#AB421C] stroke-[2.2]" aria-hidden />
+              <div className="text-center space-y-4 sm:space-y-6 py-1 sm:py-4">
+                <div className="hidden sm:flex mx-auto w-20 h-20 rounded-full bg-[#EDF3EE] border border-[#BCC7D2] items-center justify-center text-[#253341] shadow-2xs">
+                  <ChefHat className="h-10 w-10 text-[#AB421C] stroke-[2.2]" aria-hidden />
                 </div>
                 <div className="space-y-1.5 max-w-md mx-auto">
-                  <h2 className="text-xl sm:text-2xl font-bold font-heading text-[#253341]">
+                  <h2 className="text-lg sm:text-2xl font-bold font-heading text-[#253341]">
                     Hangi yemeği hazırlamak istiyorsunuz?
                   </h2>
                   <p className="text-xs font-semibold text-[#3E5164]">
@@ -342,7 +342,7 @@ export default function AiChatPage() {
                   </p>
                 </div>
 
-                <div className="mx-auto max-w-md space-y-4 text-left">
+                <div className="mx-auto max-w-md space-y-3 sm:space-y-4 text-left">
                   <div className="relative">
                     <label htmlFor="foodName" className="sr-only">
                       Yemek adı
@@ -352,7 +352,7 @@ export default function AiChatPage() {
                       id="foodName"
                       value={pipeline.foodName}
                       onChange={(e) => pipeline.setFoodName(e.target.value)}
-                      placeholder="Örn: Mercimek Çorbası, Tavuk Sote, Lazanya"
+                      placeholder="Örn: Mercimek Çorbası, Menemen"
                       disabled={pipeline.isLoading}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
@@ -361,20 +361,20 @@ export default function AiChatPage() {
                           pipeline.handleSubmit();
                         }
                       }}
-                      className="w-full rounded-2xl border-2 border-[#BCC7D2] bg-[#F5F9F5] pl-4 pr-12 py-3.5 text-base font-semibold text-[#253341] placeholder:text-[#3E5164]/65 focus:border-[#EC7D55] focus:outline-none shadow-xs"
+                      className="w-full rounded-2xl border-2 border-[#BCC7D2] bg-[#F5F9F5] pl-4 pr-12 py-3 sm:py-3.5 text-base font-semibold text-[#253341] placeholder:text-[#3E5164]/65 focus:border-[#EC7D55] focus:outline-none shadow-xs"
                     />
-                    <Search className="pointer-events-none absolute right-4 top-4 h-5 w-5 text-[#3E5164]" aria-hidden />
+                    <Search className="pointer-events-none absolute right-4 top-3.5 sm:top-4 h-5 w-5 text-[#3E5164]" aria-hidden />
                   </div>
 
-                  <div className="grid gap-3">
+                  <div className="grid gap-2.5 sm:gap-3">
                     <label className="flex items-center gap-3 text-sm font-bold text-[#253341]">Kişi sayısı
-                      <input aria-label="Kişi sayısı" type="number" min={1} max={20} value={pipeline.servings} onChange={e => { const value = Number(e.target.value); if (Number.isInteger(value) && value >= 1 && value <= 20) pipeline.setServings(value); }} className="w-20 rounded-xl border border-[#BCC7D2] bg-[#F5F9F5] text-[#253341] p-2" />
+                      <input aria-label="Kişi sayısı" type="number" min={1} max={20} value={pipeline.servings} onChange={e => { const value = Number(e.target.value); if (Number.isInteger(value) && value >= 1 && value <= 20) pipeline.setServings(value); }} className="w-20 rounded-xl border border-[#BCC7D2] bg-[#F5F9F5] text-[#253341] p-1.5 sm:p-2" />
                     </label>
                     <Button
                       type="button"
                       onClick={() => pipeline.handleSubmit()}
-                      disabled={pipeline.isLoading || !pipeline.foodName.trim()}
-                      className="w-full h-12 rounded-2xl bg-[#EC7D55] text-[#253341] hover:bg-[#AB421C] hover:text-[#F5F9F5] text-base font-bold shadow-sm"
+                      disabled={pipeline.isLoading || isCalorieLoading || !pipeline.foodName.trim()}
+                      className="w-full h-11 sm:h-12 rounded-2xl bg-[#EC7D55] text-[#253341] hover:bg-[#AB421C] hover:text-[#F5F9F5] disabled:opacity-100 disabled:bg-[#CBD5DF] disabled:text-[#3E5164] disabled:border disabled:border-[#BCC7D2] disabled:cursor-not-allowed text-base font-bold shadow-sm"
                     >
                       {pipeline.isLoading ? 'Malzemeler Aranıyor...' : '1. Malzeme Listesini Bul'}
                     </Button>
@@ -383,8 +383,8 @@ export default function AiChatPage() {
                       type="button"
                       variant="secondary"
                       onClick={handleGetRecipeAndCalorie}
-                      disabled={isCalorieLoading || !pipeline.foodName.trim()}
-                      className="w-full h-12 rounded-2xl bg-[#3E5164] text-[#F5F9F5] hover:bg-[#253341] text-sm font-bold shadow-2xs"
+                      disabled={pipeline.isLoading || isCalorieLoading || !pipeline.foodName.trim()}
+                      className="w-full h-11 sm:h-12 rounded-2xl bg-[#3E5164] text-[#F5F9F5] hover:bg-[#253341] disabled:opacity-100 disabled:bg-[#CBD5DF] disabled:text-[#3E5164] disabled:border disabled:border-[#BCC7D2] disabled:cursor-not-allowed text-sm font-bold shadow-2xs"
                     >
                       {isCalorieLoading
                         ? 'Tarif & Kalori Hazırlanıyor...'
@@ -616,6 +616,7 @@ export default function AiChatPage() {
                     recipeProductIds={pipeline.recipeAddedIds}
                     plans={pipeline.plans}
                     onApplyPlan={pipeline.applyPlan}
+                    removedIngredients={pipeline.removedIngredients}
                   />
                 )}
 
