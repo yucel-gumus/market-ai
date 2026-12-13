@@ -13,6 +13,18 @@ export function formatBranchList(branches: readonly ConsolidationBranch[]): stri
     .join(' + ');
 }
 
+export interface LivePlanPick {
+  ingredient: string;
+  productId?: string;
+  title?: string;
+  depotId?: string;
+  unitPrice?: number;
+  quantity?: number;
+  quantityFor?: (product: Product) => number | undefined;
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
 export interface ProjectedConsolidationPlan {
   items: ConsolidationItem[];
   switches: ConsolidationSwitch[];
@@ -27,10 +39,12 @@ export interface ProjectedConsolidationPlan {
 /**
  * Kullanıcı bazı malzemeleri sepetten çıkardıysa plan önizlemesini ve switch listesini
  * aktif malzemelere göre daraltır (çıkarılan kalemi "değişir" diye göstermez).
+ * Canlı sepet seçimi verilirse, hedef plan mevcut sepete göre hesaplanır.
  */
 export function projectPlanForCart(
   plan: ConsolidationPlan,
   removedIngredients: readonly string[] = [],
+  livePicks?: readonly LivePlanPick[],
 ): ProjectedConsolidationPlan {
   const removed = new Set(removedIngredients.map(normalizeString));
   const items = removed.size
@@ -39,6 +53,70 @@ export function projectPlanForCart(
   const switches = removed.size
     ? plan.switches.filter(sw => !removed.has(normalizeString(sw.ingredient)))
     : plan.switches;
+
+  if (livePicks && livePicks.length > 0 && items.length > 0) {
+    const pickMap = new Map<string, LivePlanPick>();
+    for (const pick of livePicks) {
+      pickMap.set(normalizeString(pick.ingredient), pick);
+    }
+
+    const matchedPicks = items.map(item => pickMap.get(normalizeString(item.ingredient)));
+    const allMatchedWithPrice = matchedPicks.every(
+      (pick): pick is LivePlanPick & { productId: string; unitPrice: number } =>
+        Boolean(pick?.productId && typeof pick.unitPrice === 'number' && Number.isFinite(pick.unitPrice)),
+    );
+
+    if (allMatchedWithPrice) {
+      let planTotal = 0;
+      let currentTotal = 0;
+      const liveSwitches: ConsolidationSwitch[] = [];
+
+      items.forEach((item, index) => {
+        const pick = matchedPicks[index]!;
+        const sameProduct = pick.productId === item.product.id;
+        const currentQty = pick.quantity && pick.quantity > 0 ? pick.quantity : 1;
+        const recomputed = !sameProduct ? pick.quantityFor?.(item.product) : undefined;
+        const planQty = sameProduct
+          ? currentQty
+          : recomputed && recomputed > 0
+            ? recomputed
+            : pick.quantity && pick.quantity > 0
+              ? pick.quantity
+              : item.quantity && item.quantity > 0
+                ? item.quantity
+                : 1;
+        const planLineTotal = item.price * planQty;
+        const currentLineTotal = pick.unitPrice! * currentQty;
+        planTotal += planLineTotal;
+        currentTotal += currentLineTotal;
+
+        if (!sameProduct) {
+          liveSwitches.push({
+            ingredient: item.ingredient,
+            fromTitle: pick.title,
+            toTitle: item.product.title,
+            delta: round2(planLineTotal - currentLineTotal),
+          });
+        }
+      });
+
+      const displayTotal = Math.max(0, round2(planTotal));
+      const displayDelta = round2(displayTotal - round2(currentTotal));
+      const switchDeltaSum = round2(
+        liveSwitches.reduce((sum, sw) => sum + (typeof sw.delta === 'number' && Number.isFinite(sw.delta) ? sw.delta : 0), 0),
+      );
+      const hasSameProductDepotDiff = Math.abs(displayDelta - switchDeltaSum) >= 0.01;
+
+      return {
+        items,
+        switches: liveSwitches,
+        displayTotal,
+        displayDelta,
+        hasSameProductDepotDiff,
+        deltaIsEstimate: false,
+      };
+    }
+  }
 
   const switchDeltaSum = switches.reduce(
     (sum, sw) => (typeof sw.delta === 'number' && Number.isFinite(sw.delta) ? sum + sw.delta : sum),
@@ -51,7 +129,7 @@ export function projectPlanForCart(
         .reduce((sum, item) => sum + item.price * (item.quantity && item.quantity > 0 ? item.quantity : 1), 0)
     : 0;
   const displayTotal = hasRemovedItems
-    ? Math.max(0, Math.round((plan.total - removedItemsTotal) * 100) / 100)
+    ? Math.max(0, round2(plan.total - removedItemsTotal))
     : plan.total;
   const deltaIsEstimate = hasRemovedItems;
   const displayDelta = deltaIsEstimate ? switchDeltaSum : plan.delta;

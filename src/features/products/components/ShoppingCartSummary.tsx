@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { StoreBadge } from '@/components/StoreBadge';
 import { coordsOf, depotDiscountInfo, itemQuantity, validPrice } from '@/lib/shoppingUtils';
-import { formatBranchList, projectPlanForCart } from '@/lib/applyConsolidation';
+import { formatBranchList, projectPlanForCart, type LivePlanPick } from '@/lib/applyConsolidation';
 import type { ConsolidationPlan, ConsolidationPlans, OptimizedShopping, MarketGroup, ProductDepotInfo, ShoppingMode } from '@/types';
 import { formatBranchName, formatCurrency as money } from '@/lib/stringUtils';
 
@@ -24,7 +24,8 @@ interface Props {
   recipeProductIds?: string[];
   /** Sunucunun tek/iki şube planları: sepeti değiştirerek uygulanır (ürün ikamesi + şube sabitleme). */
   plans?: ConsolidationPlans | null;
-  onApplyPlan?: (plan: ConsolidationPlan) => void;
+  planPicks?: readonly LivePlanPick[];
+  onApplyPlan?: (plan: ConsolidationPlan, liveDelta?: number) => void;
   removedIngredients?: string[];
 }
 
@@ -33,21 +34,21 @@ const dateLabel = (date: string) => new Date(date).toLocaleString('tr-TR', { tim
 
 export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuantityChange, onRefreshPrices,
   isRefreshing, refreshMessage, onViewRoute, onViewSingleRoute, onClearCart, onRemoveItem, recipeProductIds = [],
-  plans = null, onApplyPlan, removedIngredients = [] }: Props) {
+  plans = null, planPicks, onApplyPlan, removedIngredients = [] }: Props) {
   const { marketGroups, totalCost, marketCount, options = [], singleStoreCost, totalSavings,
     extraWalkMinutes, oldestPriceCheck, hasUnknownPriceChecks, unavailableProducts = [] } = optimization;
   const count = optimization.totalQuantity ?? marketGroups.reduce((sum, group) => sum + group.items.reduce((n, item) => n + itemQuantity(item), 0), 0);
-  // Uygulanan planın kartı ekranda kalmaz: aksi hâlde "4 ürün değişir" yazısı,
-  // karışık sepetlerde (mod hâlâ mümkün görünmediği için) uygulandıktan sonra da kalıyordu.
+  // Son uygulanan plan kartı gizlenir (karışık sepetlerde mod hâlâ mümkün görünmese de).
+  // Kardeş plan kartı görünür kalır ve canlı seçime göre yeniden hesaplanır.
   const [trackedPlans, setTrackedPlans] = useState(plans);
-  const [appliedPlanModes, setAppliedPlanModes] = useState<Record<string, boolean>>({});
-  if (trackedPlans !== plans) {
+  const [appliedPlanMode, setAppliedPlanMode] = useState<string | null>(null);
+  if (trackedPlans !== plans || (appliedPlanMode !== null && recipeProductIds.length === 0)) {
     setTrackedPlans(plans);
-    setAppliedPlanModes({});
+    setAppliedPlanMode(null);
   }
   const planModes = (['single', 'two'] as const).filter(planMode => plans?.[planMode]
     && !options.find(option => option.mode === planMode)?.feasible
-    && !appliedPlanModes[planMode]);
+    && planMode !== appliedPlanMode);
   // Plan yalnızca bu tarifin malzemelerini kapsar; sepette başka ürünler varsa bunu söyle.
   const cartItemCount = marketGroups.reduce((total, group) => total + group.items.length, 0);
   const planScope = recipeProductIds.length > 0 && recipeProductIds.length < cartItemCount
@@ -120,7 +121,7 @@ export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuanti
         </dl>
         {planModes.map(planMode => {
           const plan = plans![planMode]!;
-          const projected = projectPlanForCart(plan, removedIngredients);
+          const projected = projectPlanForCart(plan, removedIngredients, planPicks);
           if (!projected.items.length) return null;
           const branchLabel = formatBranchList(plan.branches);
           const sign = projected.displayDelta > 0 ? '+' : projected.displayDelta < 0 ? '−' : '';
@@ -151,7 +152,7 @@ export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuanti
                 </ul>
               )}
               {onApplyPlan && (
-                <Button type="button" size="sm" onClick={() => { setAppliedPlanModes(prev => ({ ...prev, [planMode]: true })); onApplyPlan(plan); onModeChange(planMode); }}>
+                <Button type="button" size="sm" onClick={() => { setAppliedPlanMode(planMode); onApplyPlan(plan, projected.deltaIsEstimate ? undefined : projected.displayDelta); onModeChange(planMode); }}>
                   Planı uygula ({projected.switches.length ? `${projected.switches.length} ürün değişir` : 'şube sabitlenir'})
                 </Button>
               )}

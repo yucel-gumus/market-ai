@@ -29,6 +29,9 @@ import { useLocalStorageSettings } from '@/features/products/hooks/useLocalStora
 import { useProductSearch } from '@/features/products/hooks/useProductSearch';
 import { useRouteModals } from '@/features/products/hooks/useRouteModals';
 import { useShoppingCart } from '@/features/products/hooks/useShoppingCart';
+import { type LivePlanPick } from '@/lib/applyConsolidation';
+import { recipePackageQuantity } from '@/lib/recipeQuantity';
+import { itemQuantity, validPrice } from '@/lib/shoppingUtils';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { toErrorMessage } from '@/lib/errorUtils';
 import { normalizeString } from '@/lib/stringUtils';
@@ -133,6 +136,36 @@ export default function AiChatPage() {
       (recipeResult.request !== pipeline.recipeRequest ||
         (recipeResult.ingredientsKey ?? '') !== activeIngredientsKey)
   );
+
+  // Konsolidasyon önizlemeleri mevcut sepet seçimiyle karşılaştırılır (bir plan uygulandıktan
+  // veya kullanıcı seçim/adet değiştirdikten sonra kardeş plan eski bazla fark göstermesin).
+  const currentPlanPicks = useMemo<LivePlanPick[]>(() => {
+    const cartById = new Map<string, { price?: number; quantity: number; depotId?: string }>();
+    for (const group of optimization?.marketGroups ?? []) {
+      for (const item of group.items) {
+        cartById.set(item.product.id, {
+          price: validPrice(item.selectedDepot.price) ?? undefined,
+          quantity: itemQuantity(item),
+          depotId: item.selectedDepot.depotId,
+        });
+      }
+    }
+    const removed = new Set(pipeline.removedIngredients.map(normalizeString));
+    return pipeline.matches
+      .filter(match => !removed.has(normalizeString(match.ingredient)))
+      .map(match => {
+        const cartEntry = match.product ? cartById.get(match.product.id) : undefined;
+        return {
+          ingredient: match.ingredient,
+          productId: match.product?.id,
+          title: match.product?.title,
+          depotId: cartEntry?.depotId,
+          unitPrice: cartEntry?.price,
+          quantity: cartEntry?.quantity ?? match.packageQuantity ?? 1,
+          quantityFor: (product: Product) => recipePackageQuantity(product, match.requiredAmount),
+        };
+      });
+  }, [optimization?.marketGroups, pipeline.matches, pipeline.removedIngredients]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedQuery = useDebouncedValue(searchQuery, 450);
@@ -444,9 +477,9 @@ export default function AiChatPage() {
                         type="button"
                         variant="outline"
                         onClick={() => setShowRecipeModal(true)}
-                        className="w-full h-11 rounded-2xl font-bold text-sm"
+                        className="w-full min-h-11 h-auto py-2.5 px-3 whitespace-normal text-center leading-snug rounded-2xl font-bold text-sm"
                       >
-                        <ChefHat className="mr-2 h-4 w-4 text-[#AB421C]" />
+                        <ChefHat className="h-4 w-4 shrink-0 text-[#AB421C]" aria-hidden />
                         {recipeIsStale
                           ? `Önceki Tarifi Görüntüle (${recipeResult.foodName} · ${recipeResult.servings} kişilik)`
                           : 'Hazırlanan Tarifi Görüntüle'}
@@ -495,7 +528,7 @@ export default function AiChatPage() {
                     type="button"
                     onClick={pipeline.confirmIngredients}
                     disabled={pipeline.isLoading || pipeline.ingredients.length === 0}
-                    className="flex-1 h-12 rounded-2xl bg-[#EC7D55] text-[#253341] hover:bg-[#AB421C] hover:text-[#F5F9F5] font-bold text-sm shadow-sm"
+                    className="flex-1 min-h-12 h-auto py-2.5 whitespace-normal text-center rounded-2xl bg-[#EC7D55] text-[#253341] hover:bg-[#AB421C] hover:text-[#F5F9F5] font-bold text-sm shadow-sm"
                   >
                     {pipeline.isLoading ? 'Fiyatlar Aranıyor...' : 'Malzemeleri Onayla & Marketleri Tara'}
                   </Button>
@@ -625,7 +658,7 @@ export default function AiChatPage() {
                             variant="outline"
                             size="sm"
                             onClick={() => pipeline.chooseProduct(match.ingredient, match.candidates[0].id)}
-                            className="rounded-xl text-xs font-bold"
+                            className="max-w-full min-h-8 h-auto py-1.5 whitespace-normal text-left rounded-xl text-xs font-bold"
                           >
                             Geri ekle: {match.candidates[0].title.slice(0, 34)}
                           </Button>
@@ -650,6 +683,7 @@ export default function AiChatPage() {
                     onRemoveItem={id => { removeFromCart(id); pipeline.forgetProduct(id); }}
                     recipeProductIds={pipeline.recipeAddedIds}
                     plans={pipeline.plans}
+                    planPicks={currentPlanPicks}
                     onApplyPlan={pipeline.applyPlan}
                     removedIngredients={pipeline.removedIngredients}
                   />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBranchList, planCartChanges, projectPlanForCart } from '@/lib/applyConsolidation';
+import { formatBranchList, planCartChanges, projectPlanForCart, type LivePlanPick } from '@/lib/applyConsolidation';
 import type { ConsolidationPlan, Product } from '@/types';
 
 const product = (id: string, title: string): Product => ({ id, title, productDepotInfoList: [] });
@@ -113,5 +113,106 @@ describe('projectPlanForCart', () => {
       { depotId: 'd-1', marketAdi: 'bim' },
       { depotId: 'd-2', marketAdi: 'carrefour' },
     ])).toBe('BİM + CarrefourSA');
+  });
+
+  it('canlı sepet seçimi verildiğinde kardeş planın farkını ve değişimlerini mevcut sepete göre hesaplar', () => {
+    const targetPlan: ConsolidationPlan = {
+      branches: [{ depotId: 'd-single', marketAdi: 'bim' }],
+      total: 100,
+      delta: -20, // Eski başlangıç sepeti (₺120) için hesaplanmıştı.
+      items: [
+        { ingredient: 'domates', product: product('p-dom-bim', 'BİM Domates'), depotId: 'd-single', price: 40, quantity: 1 },
+        { ingredient: 'makarna', product: product('p-mak-ortak', 'Filiz Makarna'), depotId: 'd-single', price: 30, quantity: 2 },
+      ],
+      switches: [
+        { ingredient: 'makarna', fromTitle: 'İlk Seçim Makarna', toTitle: 'Filiz Makarna', delta: -10 },
+      ],
+    };
+    const livePicks: LivePlanPick[] = [
+      { ingredient: 'domates', productId: 'p-dom-a101', title: 'A101 Domates', unitPrice: 35, quantity: 1 },
+      { ingredient: 'makarna', productId: 'p-mak-ortak', title: 'Filiz Makarna', unitPrice: 30, quantity: 2 },
+    ];
+
+    const projected = projectPlanForCart(targetPlan, [], livePicks);
+    // Plan toplamı: 40*1 + 30*2 = 100; Mevcut toplam: 35*1 + 30*2 = 95 => fark +5
+    expect(projected.displayTotal).toBe(100);
+    expect(projected.displayDelta).toBe(5);
+    expect(projected.deltaIsEstimate).toBe(false);
+    expect(projected.hasSameProductDepotDiff).toBe(false);
+    expect(projected.switches).toEqual([
+      { ingredient: 'domates', fromTitle: 'A101 Domates', toTitle: 'BİM Domates', delta: 5 },
+    ]);
+  });
+
+  it('aynı ürün farklı şubede farklı fiyattaysa şube farkını displayDelta ve hasSameProductDepotDiff ile yansıtır', () => {
+    const targetPlan: ConsolidationPlan = {
+      branches: [{ depotId: 'd-bim', marketAdi: 'bim' }],
+      total: 55,
+      delta: 0,
+      items: [
+        { ingredient: 'yağ', product: product('p-yag', 'Ayçiçek Yağı'), depotId: 'd-bim', price: 55, quantity: 1 },
+      ],
+      switches: [],
+    };
+    const livePicks: LivePlanPick[] = [
+      { ingredient: 'yağ', productId: 'p-yag', title: 'Ayçiçek Yağı', unitPrice: 50, quantity: 1 },
+    ];
+
+    const projected = projectPlanForCart(targetPlan, [], livePicks);
+    expect(projected.switches).toEqual([]);
+    expect(projected.displayTotal).toBe(55);
+    expect(projected.displayDelta).toBe(5);
+    expect(projected.hasSameProductDepotDiff).toBe(true);
+  });
+
+  it('canlı projeksiyonda farklı ürüne geçerken paket adedini quantityFor ile yeniden hesaplar', () => {
+    const smallFlour = product('p-un-500', 'Un 500 Gr');
+    const targetPlan: ConsolidationPlan = {
+      branches: [{ depotId: 'd-bim', marketAdi: 'bim' }],
+      total: 30,
+      delta: 0,
+      items: [
+        { ingredient: 'un', product: smallFlour, depotId: 'd-bim', price: 30, quantity: 1 },
+      ],
+      switches: [],
+    };
+    const livePicks: LivePlanPick[] = [
+      {
+        ingredient: 'un',
+        productId: 'p-un-1000',
+        title: 'Un 1 Kg',
+        unitPrice: 52,
+        quantity: 1,
+        quantityFor: p => (p.id === 'p-un-500' ? 2 : 1),
+      },
+    ];
+
+    const projected = projectPlanForCart(targetPlan, [], livePicks);
+    expect(projected.displayTotal).toBe(60); // 30 * 2 paket
+    expect(projected.displayDelta).toBe(8);  // 60 - 52
+    expect(projected.switches[0]?.delta).toBe(8);
+  });
+
+  it('canlı seçimlerden biri fiyatsızsa NaN üretmeden plan bazına güvenli geri döner', () => {
+    const basePlan: ConsolidationPlan = {
+      branches: [{ depotId: 'd-1', marketAdi: 'bim' }],
+      total: 120,
+      delta: -15,
+      items: [
+        { ingredient: 'süt', product: product('p-1', 'Süt'), depotId: 'd-1', price: 45, quantity: 1 },
+      ],
+      switches: [
+        { ingredient: 'süt', fromTitle: 'Eski Süt', toTitle: 'Süt', delta: -15 },
+      ],
+    };
+    const livePicks: LivePlanPick[] = [
+      { ingredient: 'süt', productId: 'p-x', title: 'Süt X', unitPrice: undefined, quantity: 1 },
+    ];
+
+    const projected = projectPlanForCart(basePlan, [], livePicks);
+    expect(Number.isNaN(projected.displayTotal)).toBe(false);
+    expect(Number.isNaN(projected.displayDelta)).toBe(false);
+    expect(projected.displayTotal).toBe(120);
+    expect(projected.displayDelta).toBe(-15);
   });
 });

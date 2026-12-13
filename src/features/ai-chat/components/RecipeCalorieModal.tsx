@@ -49,7 +49,7 @@ export function RecipeCalorieModal({
     >
       {isOpen && recipeData ? (
         <div className="isolate opacity-100 max-h-[90vh] w-full overflow-hidden rounded-3xl bg-[#EDF3EE] border border-[#BCC7D2]">
-          <div className="relative bg-[#DCE3EA] p-6 border-b border-[#BCC7D2] text-[#253341]">
+          <div className="relative bg-[#DCE3EA] p-5 sm:p-6 border-b border-[#BCC7D2] text-[#253341]">
             <button
               type="button"
               onClick={closeRecipeDialog}
@@ -58,12 +58,12 @@ export function RecipeCalorieModal({
             >
               <X className="h-5 w-5" />
             </button>
-            <div className="mb-4 flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-[#EC7D55] text-[#253341]">
-                <ChefHat className="h-8 w-8 stroke-[2.5]" aria-hidden />
+            <div className="mb-4 flex items-start sm:items-center gap-3 pr-12">
+              <div className="shrink-0 p-2 sm:p-2.5 rounded-2xl bg-[#EC7D55] text-[#253341]">
+                <ChefHat className="h-7 w-7 sm:h-8 sm:w-8 stroke-[2.5]" aria-hidden />
               </div>
-              <div>
-                <h2 id="recipe-modal-title" className="text-2xl font-bold font-heading text-[#253341]">
+              <div className="min-w-0">
+                <h2 id="recipe-modal-title" className="text-xl sm:text-2xl leading-tight break-words font-bold font-heading text-[#253341]">
                   {recipeData.name}
                 </h2>
                 <p className="mt-0.5 text-xs font-semibold text-[#3E5164]">

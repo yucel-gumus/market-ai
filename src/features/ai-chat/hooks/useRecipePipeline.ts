@@ -254,7 +254,7 @@ export function useRecipePipeline({ addManyToCart, removeFromCart, setItemDepot 
    * aynı ürün başka şubedeyse şubeyi sabitler. Böylece "tek/iki mağaza" modları gerçekten çalışır
    * (seçilen depo ancak ürün o şubede satılıyorsa geçerli olur).
    */
-  const applyPlan = useCallback((plan: ConsolidationPlan) => {
+  const applyPlan = useCallback((plan: ConsolidationPlan, liveDelta?: number) => {
     // Kullanıcının bilinçli çıkardığı malzemeler plan uygulanırken geri eklenmez.
     const active = matches.filter(match => !removedIngredients.includes(match.ingredient));
     const changes = planCartChanges(plan, active.map(match => ({
@@ -288,12 +288,19 @@ export function useRecipePipeline({ addManyToCart, removeFromCart, setItemDepot 
     setRecipeAddedIds(prev => [...new Set([...prev.filter(id => !changes.removes.includes(id)), ...applied])]);
     const switches = changes.switches.map(item => `${item.ingredient}: ${item.fromTitle ?? '—'} → ${item.toTitle ?? '—'}`);
     const label = formatBranchList(plan.branches);
-    const planMatchesBaseline = removedIngredients.length === 0 && changes.adds.every(change => {
+    const hadPriorAdjustments = matches.some(m => m.source === 'plan' || m.source === 'manual');
+    const planMatchesBaseline = !hadPriorAdjustments && removedIngredients.length === 0 && changes.adds.every(change => {
       const plannedItem = plan.items.find(item => item.product.id === change.product.id);
       return change.quantity === (plannedItem?.quantity ?? 1);
     });
-    const delta = planMatchesBaseline && Number.isFinite(plan.delta)
-      ? `, sepet farkı ${plan.delta > 0 ? '+' : plan.delta < 0 ? '−' : ''}${formatCurrency(Math.abs(plan.delta))}`
+    const resolvedDelta =
+      typeof liveDelta === 'number' && Number.isFinite(liveDelta)
+        ? liveDelta
+        : planMatchesBaseline && Number.isFinite(plan.delta)
+          ? plan.delta
+          : undefined;
+    const delta = resolvedDelta !== undefined
+      ? `, sepet farkı ${resolvedDelta > 0 ? '+' : resolvedDelta < 0 ? '−' : ''}${formatCurrency(Math.abs(resolvedDelta))}`
       : ', güncel sepet toplamı aşağıda güncellendi';
     const head = applied.length
       ? `${label} planı uygulandı: ${applied.length} kalem${delta}.`
