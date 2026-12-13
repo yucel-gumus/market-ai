@@ -81,8 +81,11 @@ export default function ProductSearchPage() {
     hasMore: hasMoreToLoad,
   };
 
-  // Debounce penceresinde "sonuç bulunamadı" denmemeli (bkz. ai-chat): arama sürüyor sayılır.
-  const isSearchBusy = searchQuery.trim() !== debouncedQuery.trim() || isProductsLoading || isSearchFetching;
+  // Debounce penceresinde (sorgu en az MIN_QUERY_LENGTH ise) arama sürüyor sayılır;
+  // kutu temizlendiğinde boş alanda spinner dönmesin.
+  const canSearch = searchQuery.trim().length >= SEARCH.MIN_QUERY_LENGTH;
+  const isQueryPending = canSearch && searchQuery.trim() !== debouncedQuery.trim();
+  const isSearchBusy = canSearch && (isQueryPending || isProductsLoading || isSearchFetching);
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);

@@ -19,6 +19,7 @@ export interface SelectProductsProduct {
   menu_category?: string;
   categories?: string[];
   productDepotInfoList?: import('@/types').ProductDepotInfo[];
+  priceCheckedAt?: string;
   market?: string;
   depotName?: string;
 }

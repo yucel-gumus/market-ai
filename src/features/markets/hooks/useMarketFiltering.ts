@@ -22,24 +22,27 @@ export function useMarketFiltering(markets: Market[], preselectedKeys?: string[]
     return Array.from(brands);
   }, [markets]);
 
-  // Marka satırı ve şube seçimi TEK imzayla kurulur: aynı liste + aynı kayıtlı seçim için
-  // tekrar uygulanmaz; aksi halde her yeniden çekmede/sayfaya dönüşte kullanıcının filtre
-  // seçimi "hepsi aktif" hâline sıfırlanırdı.
+  // Marka satırı ve şube seçimi TEK imzayla kurulur: aynı market listesi için canlı store
+  // senkronizasyonu sırasında yeniden çalışmaz; aksi halde sonsuz döngü oluşur.
   const marketSignature = useMemo(() => markets.map(marketKey).join('|'), [markets]);
-  const preselectionSignature = preselectedKeys ? preselectedKeys.toSorted().join('|') : '';
-  const seedSignature = `${preselectionSignature}::${marketSignature}`;
   const appliedSeedRef = useRef<string | null>(null);
+  const [seededSignature, setSeededSignature] = useState<string | null>(null);
 
   useEffect(() => {
-    if (markets.length === 0) return;
-    if (appliedSeedRef.current === seedSignature) return;
-    appliedSeedRef.current = seedSignature;
+    if (markets.length === 0) {
+      appliedSeedRef.current = null;
+      setSeededSignature(null);
+      return;
+    }
+    if (appliedSeedRef.current === marketSignature) return;
+    appliedSeedRef.current = marketSignature;
 
     const preselected = preselectedKeys ?? [];
     setHiddenMarkets(hiddenKeysForPreselection(markets, preselected, marketKey));
     const brands = brandsFromPreselectedMarkets(markets, preselected, marketKey, detectMarketBrand);
     setSelectedBrands(brands ?? new Set(uniqueBrands));
-  }, [markets, seedSignature, preselectedKeys, uniqueBrands]);
+    setSeededSignature(marketSignature);
+  }, [markets, marketSignature, preselectedKeys, uniqueBrands]);
 
   const filteredMarkets = useMemo(() => {
     return markets.filter(market => {
@@ -95,6 +98,8 @@ export function useMarketFiltering(markets: Market[], preselectedKeys?: string[]
 
   return {
     markets: filteredMarkets,
+    visibleMarkets,
+    isInitialized: markets.length > 0 && seededSignature === marketSignature,
     uniqueBrands,
     selectedBrands,
     hiddenMarkets,

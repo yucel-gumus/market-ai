@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Store, Map, List, ArrowRight } from 'lucide-react';
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { InlineAlert } from '@/components/ui/inline-alert';
 import { DEFAULTS } from '@/constants';
 import { useMarketFiltering } from '@/features/markets/hooks/useMarketFiltering';
+import { sessionMatchesSelection } from '@/lib/locationSession';
 import { getChainBranchCapHint, marketKey } from '@/lib/marketUtils';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
@@ -54,11 +55,14 @@ export function MarketList({
 }: MarketListProps) {
   const router = useRouter();
   const saveMarketSelection = useAppStore((s) => s.saveMarketSelection);
+  const setMarketSession = useAppStore((s) => s.setMarketSession);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const {
     markets: filteredMarkets,
+    visibleMarkets,
+    isInitialized,
     uniqueBrands,
     selectedBrands,
     hiddenMarkets,
@@ -66,6 +70,30 @@ export function MarketList({
     toggleMarket,
     visibleCount,
   } = useMarketFiltering(markets, preselectedMarketKeys);
+
+  // Marketler yüklenip seçildiğinde oturum hemen güncellenir: Navbar'daki rozet
+  // ve üst menü bağlantıları CTA'ya basılmadan önce de güncel kalır.
+  useEffect(() => {
+    if (!isInitialized || isLoading || !selectedAddress || markets.length === 0) return;
+    const current = useAppStore.getState().marketSession;
+    if (visibleMarkets.length === 0) {
+      if (current !== null) setMarketSession(null);
+      return;
+    }
+    const nextKeys = visibleMarkets.map(marketKey).join('|');
+    const sameSession =
+      sessionMatchesSelection(current, selectedAddress, distance) &&
+      current!.totalMarkets === markets.length &&
+      current!.selectedMarkets.map(marketKey).join('|') === nextKeys;
+    if (!sameSession) {
+      saveMarketSelection({
+        distance,
+        selectedAddress,
+        selectedMarkets: visibleMarkets,
+        totalMarkets: markets.length,
+      });
+    }
+  }, [isInitialized, isLoading, selectedAddress, distance, markets.length, visibleMarkets, saveMarketSelection, setMarketSession]);
 
   const handleMarkerClick = useCallback((market: Market) => {
     toggleMarket(market);

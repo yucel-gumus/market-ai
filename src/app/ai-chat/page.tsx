@@ -122,9 +122,10 @@ export default function AiChatPage() {
   });
 
   // Debounce penceresinde (sorgu henüz sunucuya gitmedi) "sonuç bulunamadı" denmemeli:
-  // arama sürüyor sayılır. Aksi halde kullanıcı ilk mesajı görüp aramadan vazgeçiyor.
-  const isQueryPending = searchQuery.trim() !== debouncedQuery.trim();
-  const isSearchBusy = isQueryPending || isProductsLoading || isSearchFetching;
+  // arama sürüyor sayılır; ancak kutu boşaltıldığında spinner gösterilmez.
+  const canSearch = searchQuery.trim().length >= SEARCH.MIN_QUERY_LENGTH;
+  const isQueryPending = canSearch && searchQuery.trim() !== debouncedQuery.trim();
+  const isSearchBusy = canSearch && (isQueryPending || isProductsLoading || isSearchFetching);
 
   const calorieAbortRef = useRef<AbortController | null>(null);
   useEffect(() => () => calorieAbortRef.current?.abort(), []);

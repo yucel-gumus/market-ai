@@ -112,14 +112,18 @@ export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuanti
               <p className="text-sm font-bold text-[#253341]">{labels[planMode]} planı hazır{planScope}: {branchLabel} · {money(plan.total)}</p>
               <p className="text-xs text-[#3E5164]">
                 {plan.switches.length ? `${plan.switches.length} ürün değişir` : 'Ürünler aynı kalır, yalnızca şube sabitlenir'}
-                {' · '}mevcut seçime göre fark {sign}{money(Math.abs(plan.delta))}
+                {' · '}mevcut seçime göre fark <span className="whitespace-nowrap">{sign}{money(Math.abs(plan.delta))}</span>
               </p>
               {plan.switches.length > 0 && (
                 <ul className="space-y-0.5 text-xs text-[#3E5164]">
                   {plan.switches.map(item => (
                     <li key={item.ingredient}>
                       • {item.ingredient}: {item.fromTitle ?? '—'} → {item.toTitle ?? '—'}
-                      {typeof item.delta === 'number' && ` (${item.delta > 0 ? '+' : '−'}${money(Math.abs(item.delta))})`}
+                      {typeof item.delta === 'number' && (
+                        <span className="whitespace-nowrap">
+                          {` (${item.delta > 0 ? '+' : item.delta < 0 ? '−' : ''}${money(Math.abs(item.delta))})`}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -156,7 +160,7 @@ export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuanti
 }
 
 function Stat({ title, value }: { title: string; value: string }) {
-  return <div className="text-center min-w-0"><dd className="font-bold text-[#253341] break-words text-xs sm:text-sm">{value}</dd><dt className="text-xs text-[#3E5164] mt-1">{title}</dt></div>;
+  return <div className="text-center min-w-0"><dd className="font-bold text-[#253341] text-xs sm:text-sm">{value}</dd><dt className="text-xs text-[#3E5164] mt-1">{title}</dt></div>;
 }
 
 function MarketGroupCard({ group, onRemoveItem, onQuantityChange }: {
@@ -181,20 +185,21 @@ function MarketGroupCard({ group, onRemoveItem, onQuantityChange }: {
         <label className="flex items-center gap-2 text-xs text-[#3E5164]">Adet
           <input aria-label={`${item.product.title} adet`} type="number" min={1} max={999} step={1} value={itemQuantity(item)} onChange={e => onQuantityChange(item.product.id, Number(e.target.value))} className="w-20 rounded-lg border border-[#BCC7D2] bg-[#EDF3EE] text-[#253341] p-2 text-sm" />
         </label>
-        <span className="flex flex-wrap items-center gap-1.5 text-xs text-[#3E5164]">
-          {money(validPrice(item.selectedDepot.price) ?? 0)} / adet
-          {discountInfo && (
-            <>
-              <span className="line-through text-[11px]">{money(discountInfo.originalPrice)}</span>
-              <span className="text-[10px] font-bold bg-[#F2A488]/40 text-[#AB421C] border border-[#AB421C]/30 px-1.5 py-0.5 rounded-md">
-                %{discountInfo.percent} indirim
-              </span>
-            </>
-          )}
-          {' · '}
-          <strong className="text-[#253341]">{money((validPrice(item.selectedDepot.price) ?? 0) * itemQuantity(item))}</strong>
-        </span>
-        <Button type="button" variant="ghost" size="sm" onClick={() => onRemoveItem(item.product.id)} aria-label={`${item.product.title} sepetten çıkar`}>Çıkar</Button>
+        <div className="flex items-center gap-2 ml-auto">
+          <strong className="text-sm font-bold text-[#253341] whitespace-nowrap">{money((validPrice(item.selectedDepot.price) ?? 0) * itemQuantity(item))}</strong>
+          <Button type="button" variant="ghost" size="sm" onClick={() => onRemoveItem(item.product.id)} aria-label={`${item.product.title} sepetten çıkar`}>Çıkar</Button>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#3E5164]">
+        <span className="whitespace-nowrap">{money(validPrice(item.selectedDepot.price) ?? 0)} / adet</span>
+        {discountInfo && (
+          <>
+            <span className="line-through text-[11px] whitespace-nowrap">{money(discountInfo.originalPrice)}</span>
+            <span className="text-[10px] font-bold bg-[#F2A488]/40 text-[#AB421C] border border-[#AB421C]/30 px-1.5 py-0.5 rounded-md whitespace-nowrap">
+              %{discountInfo.percent} indirim
+            </span>
+          </>
+        )}
       </div>
       {item.selectedDepot.indexTime && <p className="text-[11px] text-[#3E5164]">Kaynak kayıt zamanı: {item.selectedDepot.indexTime}</p>}
       {item.selectedDepot.promotionText && <p className="text-xs font-medium text-[#AB421C]">Kampanya koşulu: {item.selectedDepot.promotionText}</p>}

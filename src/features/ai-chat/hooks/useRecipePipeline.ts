@@ -19,6 +19,20 @@ function asSentence(text: string): string {
   const trimmed = text.trim().replace(/[.\s]+$/, '');
   return trimmed ? `${trimmed}.` : '';
 }
+
+function stampPlanCheckedAt(
+  plan: ConsolidationPlan | null | undefined,
+  checkedAt: string
+): ConsolidationPlan | null | undefined {
+  if (!plan) return plan;
+  return {
+    ...plan,
+    items: plan.items.map(item => ({
+      ...item,
+      product: { ...item.product, priceCheckedAt: item.product.priceCheckedAt ?? checkedAt },
+    })),
+  };
+}
 interface Options {
   addManyToCart: (products: Product[], quantities?: Record<string, number>, depotOverrides?: Record<string, string>) => void;
   removeFromCart: (id: string) => void;
@@ -148,7 +162,8 @@ export function useRecipePipeline({ addManyToCart, removeFromCart, setItemDepot 
       if (response.selections.some(s => s.success && !s.product?.id)) {
         throw new Error('AI backend ürün kimliği döndürmedi; sunucu sözleşmesi güncel değil.');
       }
-      const resolved = buildIngredientMatches(ingredients, response.selections).map(match => {
+      const checkedAt = new Date().toISOString();
+      const resolved = buildIngredientMatches(ingredients, response.selections, checkedAt).map(match => {
         const key = normalizeString(match.ingredient);
         const requiredAmount = requirements.find(r => normalizeString(r.name) === key);
         return {
@@ -157,8 +172,14 @@ export function useRecipePipeline({ addManyToCart, removeFromCart, setItemDepot 
           packageQuantity: match.product ? recipePackageQuantity(match.product, requiredAmount) : undefined,
         };
       });
+      const stampedPlans = response.plans
+        ? {
+            single: stampPlanCheckedAt(response.plans.single, checkedAt),
+            two: stampPlanCheckedAt(response.plans.two, checkedAt),
+          }
+        : null;
       setMatches(resolved);
-      setPlans(response.plans ?? null);
+      setPlans(stampedPlans);
       addManyToCart(
         resolved.flatMap(match => match.product ? [match.product] : []),
         Object.fromEntries(resolved.filter(m => m.product && m.packageQuantity).map(m => [m.product!.id, m.packageQuantity!]))

@@ -75,4 +75,18 @@ describe('buildIngredientMatches (sunucu-taraflı seçim)', () => {
     expect(matches[1].product).toBeUndefined();
     expect(matches[1].candidates.map(c => c.id)).toEqual(['alt-2']);
   });
+  it('stamps priceCheckedAt on matched products and candidates while preserving existing timestamps', () => {
+    const existingTs = '2026-12-13T01:00:00.000Z';
+    const checkedAt = '2026-12-13T03:00:00.000Z';
+    const stampedProduct = { ...product('s1', 'Süt 1 l'), priceCheckedAt: existingTs };
+    const unstampedAlt = product('s2', 'Süt 2 l');
+    const matches = buildIngredientMatches(
+      ['süt'],
+      [answer('süt', stampedProduct, {}, [stampedProduct, unstampedAlt])],
+      checkedAt
+    );
+    expect(matches[0].product?.priceCheckedAt).toBe(existingTs);
+    expect(matches[0].candidates.find(c => c.id === 's1')?.priceCheckedAt).toBe(existingTs);
+    expect(matches[0].candidates.find(c => c.id === 's2')?.priceCheckedAt).toBe(checkedAt);
+  });
 });
