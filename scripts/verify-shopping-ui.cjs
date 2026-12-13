@@ -144,6 +144,8 @@ const cart = products.map(product => ({ product, selectedDepot: product.productD
     await page.getByRole('combobox', { name: 'süt için ürün seç', exact: true }).selectOption('milk');
     await page.getByText('Alışveriş Sepeti (5 adet)', { exact: true }).waitFor();
     assert.equal(await page.getByText('Tamamlanması gereken malzemeler', { exact: false }).count(), 0);
+    await page.getByRole('button', { name: 'Fiyatları yeniden kontrol et', exact: true }).click();
+    await page.getByText('Sepetteki tüm ürünlerin fiyatları yeniden kontrol edildi.', { exact: true }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'AI page has horizontal overflow at 390px');
     await page.evaluate(() => scrollTo(0, 0));
     await page.screenshot({ path: 'test-results/recipe-mobile.png', fullPage: true, animations: 'disabled' });

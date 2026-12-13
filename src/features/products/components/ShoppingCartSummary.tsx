@@ -80,7 +80,7 @@ export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuanti
       <CardContent className="space-y-4 pt-4">
         {hasRecipeSplit && (
           <p role="status" className="rounded-xl bg-[#DBE6DD] border border-[#BCC7D2] p-3 text-xs font-semibold text-[#253341]">
-            Bu tarif için eklenen: {recipeItemCount} adet · {money(recipeCost)}. Sepetin tamamı: {count} adet · {money(totalCost)}.
+            Bu tarif için eklenen: {recipeItemCount} adet · {money(recipeCost)}. Sepetin tamamı: {count} adet · {unavailableProducts.length ? 'fiyat doğrulaması gerekiyor' : money(totalCost)}.
           </p>
         )}
         {unavailableProducts.length > 0 && <div role="alert" className="rounded-xl border border-[#AB421C] bg-[#F2A488]/30 p-3 space-y-2 text-sm text-[#253341]">
@@ -131,7 +131,7 @@ export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuanti
               : '';
           return (
             <div key={planMode} role="status" className="rounded-xl border border-[#EC7D55] bg-[#DBE6DD] p-3 space-y-2">
-              <p className="text-sm font-bold text-[#253341]">{labels[planMode]} planı hazır{planScope}: {branchLabel} · {money(plan.total)}</p>
+              <p className="text-sm font-bold text-[#253341]">{labels[planMode]} planı hazır{planScope}: {branchLabel} · {money(projected.displayTotal)}</p>
               <p className="text-xs text-[#3E5164]">
                 {projected.switches.length ? `${projected.switches.length} ürün değişir` : 'Ürünler aynı kalır, yalnızca şube sabitlenir'}
                 {' · '}mevcut seçime göre fark <span className="whitespace-nowrap">{sign}{money(Math.abs(projected.displayDelta))}</span>{deltaNote}
@@ -163,7 +163,7 @@ export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuanti
         )}
         {extraWalkMinutes !== undefined && <p className="text-sm text-[#253341]">Tek şubeye göre yaklaşık {Math.round(Math.abs(extraWalkMinutes))} dk {extraWalkMinutes >= 0 ? 'ek' : 'daha az'} yürüyüş.</p>}
         {singleStoreCost === undefined && <p className="text-xs text-[#3E5164]">Aynı ürünlerin tamamı tek şubede bulunamadığı için tasarruf tutarı hesaplanmadı.</p>}
-        <div className="rounded-xl border border-[#BCC7D2] bg-[#EDF3EE] p-3 space-y-2">
+        <div className="scroll-mt-28 rounded-xl border border-[#BCC7D2] bg-[#EDF3EE] p-3 space-y-2">
           <p className="text-xs text-[#253341]">{oldestPriceCheck ? `Sepetteki en eski fiyat kontrolü: ${dateLabel(oldestPriceCheck)} (Türkiye saati).` : 'Fiyat kontrol zamanı bilinmiyor.'}</p>
           {(stale || hasUnknownPriceChecks) && <p className="text-xs font-bold text-[#AB421C]">{hasUnknownPriceChecks ? 'Bazı ürünlerin kontrol zamanı bilinmiyor. ' : ''}{stale ? 'Sepette 30 dakikadan eski fiyat kayıtları var. ' : ''}Alışverişten önce fiyatları yeniden kontrol edin.</p>}
           <p className="text-xs text-[#3E5164]">Kontrol zamanı, fiyatın market servisinden alındığı zamandır. Mağazadaki güncel fiyat ve stok için garanti vermez.</p>

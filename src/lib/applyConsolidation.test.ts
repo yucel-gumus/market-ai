@@ -74,8 +74,8 @@ describe('projectPlanForCart', () => {
       total: 500,
       delta: 461.05,
       items: [
-        { ingredient: 'domates', product: product('p-1', 'Domates'), depotId: 'd-1', price: 30 },
-        { ingredient: 'karabiber', product: product('p-2', 'Karabiber'), depotId: 'd-1', price: 20 },
+        { ingredient: 'domates', product: product('p-1', 'Domates'), depotId: 'd-1', price: 30, quantity: 2 },
+        { ingredient: 'karabiber', product: product('p-2', 'Karabiber'), depotId: 'd-1', price: 20, quantity: 1 },
       ],
       switches: [
         { ingredient: 'domates', fromTitle: 'Eski Domates', toTitle: 'Domates', delta: 10 },
@@ -86,6 +86,7 @@ describe('projectPlanForCart', () => {
     const projected = projectPlanForCart(basePlan, [' Karabiber ']);
     expect(projected.items.map(i => i.ingredient)).toEqual(['domates']);
     expect(projected.switches.map(s => s.ingredient)).toEqual(['domates']);
+    expect(projected.displayTotal).toBe(480);
     expect(projected.displayDelta).toBe(10);
     expect(projected.deltaIsEstimate).toBe(true);
     expect(projected.hasSameProductDepotDiff).toBe(false);

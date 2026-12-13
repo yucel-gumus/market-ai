@@ -288,7 +288,10 @@ export function useRecipePipeline({ addManyToCart, removeFromCart, setItemDepot 
     setRecipeAddedIds(prev => [...new Set([...prev.filter(id => !changes.removes.includes(id)), ...applied])]);
     const switches = changes.switches.map(item => `${item.ingredient}: ${item.fromTitle ?? '—'} → ${item.toTitle ?? '—'}`);
     const label = formatBranchList(plan.branches);
-    const planMatchesBaseline = removedIngredients.length === 0 && changes.adds.every(change => change.quantity === 1);
+    const planMatchesBaseline = removedIngredients.length === 0 && changes.adds.every(change => {
+      const plannedItem = plan.items.find(item => item.product.id === change.product.id);
+      return change.quantity === (plannedItem?.quantity ?? 1);
+    });
     const delta = planMatchesBaseline && Number.isFinite(plan.delta)
       ? `, sepet farkı ${plan.delta > 0 ? '+' : plan.delta < 0 ? '−' : ''}${formatCurrency(Math.abs(plan.delta))}`
       : ', güncel sepet toplamı aşağıda güncellendi';

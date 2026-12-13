@@ -212,6 +212,7 @@ export interface ConsolidationItem {
   product: Product;
   depotId: string;
   price: number;
+  quantity?: number;
 }
 
 export interface ConsolidationSwitch {

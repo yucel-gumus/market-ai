@@ -16,6 +16,8 @@ export function formatBranchList(branches: readonly ConsolidationBranch[]): stri
 export interface ProjectedConsolidationPlan {
   items: ConsolidationItem[];
   switches: ConsolidationSwitch[];
+  /** Plan önizlemesinde gösterilecek fiyat toplamı (çıkarılanlar düşülür). */
+  displayTotal: number;
   /** Plan önizlemesinde gösterilecek fiyat farkı (çıkarılan malzemeler varsa yalnızca aktif kalemlerden hesaplanır). */
   displayDelta: number;
   hasSameProductDepotDiff: boolean;
@@ -43,6 +45,14 @@ export function projectPlanForCart(
     0,
   );
   const hasRemovedItems = removed.size > 0 && (items.length < plan.items.length || switches.length < plan.switches.length);
+  const removedItemsTotal = hasRemovedItems
+    ? plan.items
+        .filter(item => removed.has(normalizeString(item.ingredient)))
+        .reduce((sum, item) => sum + item.price * (item.quantity && item.quantity > 0 ? item.quantity : 1), 0)
+    : 0;
+  const displayTotal = hasRemovedItems
+    ? Math.max(0, Math.round((plan.total - removedItemsTotal) * 100) / 100)
+    : plan.total;
   const deltaIsEstimate = hasRemovedItems;
   const displayDelta = deltaIsEstimate ? switchDeltaSum : plan.delta;
   const hasSameProductDepotDiff = !deltaIsEstimate && Number.isFinite(plan.delta) && Math.abs(plan.delta - switchDeltaSum) >= 0.01;
@@ -50,6 +60,7 @@ export function projectPlanForCart(
   return {
     items,
     switches,
+    displayTotal,
     displayDelta,
     hasSameProductDepotDiff,
     deltaIsEstimate,

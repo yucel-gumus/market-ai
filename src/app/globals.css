@@ -93,6 +93,7 @@
 /* Smooth Scrolling & Standard Scrollbar */
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 7rem;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
