@@ -20,6 +20,7 @@ interface ProductDropdownProps {
   onAddToCart?: (product: Product) => void;
   onProductAdded?: () => void; 
   isProductInCart?: (productId: string) => boolean;
+  preserveOrder?: boolean;
   className?: string;
 }
 
@@ -32,6 +33,7 @@ export function ProductDropdown({
   onAddToCart,
   onProductAdded,
   isProductInCart,
+  preserveOrder = false,
   className
 }: ProductDropdownProps) {
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -48,7 +50,7 @@ export function ProductDropdown({
   }, [onClose]);
 
   if (!isOpen || query.trim().length < SEARCH.MIN_QUERY_LENGTH) return null;
-  const uniqueProducts = getUniqueProducts(products, query);
+  const uniqueProducts = getUniqueProducts(products, query, preserveOrder);
 
   return (
     <div 
@@ -231,7 +233,7 @@ function NoResultsMessage({ query }: NoResultsMessageProps) {
   );
 }
 
-function getUniqueProducts(products: Product[], query?: string): Product[] {
+function getUniqueProducts(products: Product[], query?: string, preserveOrder = false): Product[] {
   const seen = new Set<string>();
   
   const uniqueProducts = products
@@ -241,6 +243,8 @@ function getUniqueProducts(products: Product[], query?: string): Product[] {
       seen.add(key);
       return true;
     });
+
+  if (preserveOrder) return uniqueProducts;
 
   return uniqueProducts.sort((a, b) => {
     // tr-TR: "İçim Süt".toLowerCase() birleşik noktalı "i̇" üretir ve "içim" ile eşleşmez.

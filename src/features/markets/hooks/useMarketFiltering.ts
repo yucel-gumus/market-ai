@@ -17,7 +17,7 @@ export function useMarketFiltering(markets: Market[], preselectedKeys?: string[]
   const uniqueBrands = useMemo(() => {
     const brands = new Set<MarketBrand>();
     markets.forEach(market => {
-      brands.add(detectMarketBrand(market.name));
+      brands.add(detectMarketBrand(market.brand || market.name));
     });
     return Array.from(brands);
   }, [markets]);
@@ -46,7 +46,7 @@ export function useMarketFiltering(markets: Market[], preselectedKeys?: string[]
 
   const filteredMarkets = useMemo(() => {
     return markets.filter(market => {
-      const brand = detectMarketBrand(market.name);
+      const brand = detectMarketBrand(market.brand || market.name);
       return selectedBrands.has(brand);
     });
   }, [markets, selectedBrands]);
@@ -74,7 +74,7 @@ export function useMarketFiltering(markets: Market[], preselectedKeys?: string[]
       setHiddenMarkets(prev => {
         const next = new Set(prev);
         markets.forEach(market => {
-          if (detectMarketBrand(market.name) === brand) {
+          if (detectMarketBrand(market.brand || market.name) === brand) {
             next.delete(marketKey(market));
           }
         });

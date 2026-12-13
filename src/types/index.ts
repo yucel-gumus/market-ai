@@ -40,6 +40,8 @@ export interface MarketSearchRequest {
 export interface Market {
   id: string;
   name: string;
+  /** `v2/nearest` yanıtındaki şube adı (`sellerName`); kayıtlı oturum uyumluluğu için `address` alanı da korunur. */
+  branchName?: string;
   address: string;
   distance: number;
   latitude: number;

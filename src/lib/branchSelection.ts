@@ -27,6 +27,7 @@ export function branchForProduct(
   return {
     id: depot.depotId,
     name: depot.depotName || depot.marketAdi || depot.depotId,
+    ...(depot.depotName ? { branchName: depot.depotName } : {}),
     address: depot.depotName || depot.marketAdi || '',
     // Sepetin rota/yürüyüş hesabı kuş uçuşu mesafeyle çalışır; koordinat yoksa 0 kalır.
     distance:

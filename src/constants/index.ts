@@ -6,8 +6,11 @@ export const STORAGE_KEYS = {
 
 export const DEFAULTS = {
   DISTANCE_KM: 5,
-  PAGE_SIZE: 24,
-  /** API üst sınırı: size 1–100 arası olmalı, fazlası 400 döner. */
+  /** Canlı `v2/search` sayfa başı en fazla 25 kayıt döndürür. */
+  PAGE_SIZE: 25,
+  /** Canlı `v1/list/sync` tek istekte 50+ kimlik döndürebilir; sepette parti boyutu 50 kullanılır. */
+  SYNC_BATCH_SIZE: 50,
+  /** Doğrulama üst sınırı: `v1/list/sync` 100'e kadar izin verir (`v2/search` 25 ile sınırlıdır). */
   MAX_PAGE_SIZE: 100,
   PAGE: 0,
   /** Harita fallback merkezi (İstanbul) */
@@ -23,7 +26,7 @@ export const SEARCH = {
   MIN_QUERY_LENGTH: 2,
   ADDRESS_RESULT_LIMIT: 10,
   /** Canlı arama: sayfa başı kayıt ve otomatik yüklenecek azami sayfa (WAF / 90 istek-dk limiti koruması). */
-  LIVE_PAGE_SIZE: 24,
+  LIVE_PAGE_SIZE: 25,
   AUTO_LOAD_MAX_PAGES: 4,
 } as const;
 

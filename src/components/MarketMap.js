@@ -186,7 +186,7 @@ const MapWrapper = ({ userLocation, markets, hiddenMarkets = new Set(), onMarker
         <div style="text-align: center; min-width: 200px; padding: 10px; background: #EDF3EE; border-radius: 14px; font-family: sans-serif;">
           ${popupBrandHtml}
           <div style="margin-bottom: 4px; font-size: 13px; color: #253341; font-weight: 700;">${escapeHtml(market.name)}</div>
-          <div style="margin-bottom: 8px; font-size: 11px; color: #3E5164; line-height: 1.3;">${escapeHtml(market.address)}</div>
+          <div style="margin-bottom: 8px; font-size: 11px; color: #3E5164; line-height: 1.3;">${escapeHtml(market.branchName || market.address)}</div>
           <div style="
             background: #DBE6DD; border: 1px solid #BCC7D2;
             color: #253341; padding: 5px 12px; border-radius: 12px;

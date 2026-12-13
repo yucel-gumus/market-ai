@@ -63,11 +63,15 @@ export class MarketService {
         try {
           const marketData = rawMarket as Record<string, unknown>;
           const location = marketData.location as { lat?: number; lon?: number } || {};
-          
+          const marketName = String(marketData.marketName || marketData.name || marketData.Name || 'Unknown Market');
+          const sellerName = String(marketData.sellerName || marketData.address || marketData.Address || marketData.fullAddress || '').trim();
+
           const market: Market = {
             id: String(marketData.id || marketData.Id || `market-${index}`),
-            name: String(marketData.marketName || marketData.name || marketData.Name || 'Unknown Market'),
-            address: String(marketData.sellerName || marketData.address || marketData.Address || marketData.fullAddress || 'Address not available'),
+            name: marketName,
+            brand: marketName,
+            ...(sellerName ? { branchName: sellerName } : {}),
+            address: sellerName || 'Şube bilgisi yok',
             distance: this.parseDistance(marketData.distance || marketData.Distance || 0),
             latitude: this.parseCoordinate(location.lat || marketData.latitude || marketData.Latitude || 0),
             longitude: this.parseCoordinate(location.lon || marketData.longitude || marketData.Longitude || 0),

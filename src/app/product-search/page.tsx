@@ -15,7 +15,7 @@ import { MultiStoreRouteModal } from '@/features/products/components/MultiStoreR
 import { ErrorDisplay, SearchErrorDisplay } from '@/features/products/components/ErrorDisplay';
 import { SearchTips } from '@/features/products/components/SearchTips';
 import { useLocalStorageSettings } from '@/features/products/hooks/useLocalStorageSettings';
-import { useProductSearch } from '@/features/products/hooks/useProductSearch';
+import { type ProductSortOrder, useProductSearch } from '@/features/products/hooks/useProductSearch';
 import { useRouteModals } from '@/features/products/hooks/useRouteModals';
 import { useShoppingCart } from '@/features/products/hooks/useShoppingCart';
 import { SEARCH } from '@/constants';
@@ -26,6 +26,8 @@ export default function ProductSearchPage() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [onlyDiscounted, setOnlyDiscounted] = useState(false);
+  const [sortOrder, setSortOrder] = useState<ProductSortOrder>('relevance');
   const [uiError, setUiError] = useState<string | null>(null);
 
   const debouncedQuery = useDebouncedValue(searchQuery, 450);
@@ -70,6 +72,8 @@ export default function ProductSearchPage() {
   } = useProductSearch({
     query: debouncedQuery,
     searchSettings,
+    onlyDiscounted,
+    sortOrder,
   });
 
   const searchStats: SearchStats = {
@@ -159,6 +163,41 @@ export default function ProductSearchPage() {
             </p>
           </CardHeader>
           <CardContent className="pt-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={onlyDiscounted ? 'default' : 'outline'}
+                aria-pressed={onlyDiscounted}
+                onClick={() => {
+                  setOnlyDiscounted(prev => !prev);
+                  if (searchQuery.trim().length >= SEARCH.MIN_QUERY_LENGTH) setIsDropdownOpen(true);
+                }}
+                className={
+                  onlyDiscounted
+                    ? 'h-8 rounded-xl bg-[#EC7D55] text-[#253341] hover:bg-[#AB421C] hover:text-[#F5F9F5] text-xs font-bold'
+                    : 'h-8 rounded-xl border-[#BCC7D2] bg-[#F5F9F5] text-[#253341] hover:bg-[#DBE6DD] text-xs font-bold'
+                }
+              >
+                Sadece indirimliler
+              </Button>
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#3E5164]">
+                <span>Sırala:</span>
+                <select
+                  aria-label="Ürün sıralama"
+                  value={sortOrder}
+                  onChange={(e) => {
+                    setSortOrder(e.target.value as ProductSortOrder);
+                    if (searchQuery.trim().length >= SEARCH.MIN_QUERY_LENGTH) setIsDropdownOpen(true);
+                  }}
+                  className="h-8 rounded-xl border border-[#BCC7D2] bg-[#F5F9F5] px-2.5 text-xs font-semibold text-[#253341] focus:border-[#EC7D55] focus:outline-none"
+                >
+                  <option value="relevance">Önerilen</option>
+                  <option value="lowest_price">En düşük fiyat</option>
+                  <option value="offer_unit_price">En düşük birim fiyat</option>
+                </select>
+              </label>
+            </div>
             <div className="relative">
               <SearchInput
                 value={searchQuery}
@@ -190,6 +229,7 @@ export default function ProductSearchPage() {
                 onAddToCart={addToCart}
                 onProductAdded={handleClearSearch}
                 isProductInCart={isProductInCart}
+                preserveOrder={sortOrder !== 'relevance'}
               />
             </div>
           </CardContent>

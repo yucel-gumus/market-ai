@@ -18,7 +18,7 @@ interface MarketCardProps {
 
 export function MarketCard({ market, isVisible, onToggleMarket }: MarketCardProps) {
   const marketKey = keyOfMarket(market);
-  const branchLabel = formatBranchName(market.address || market.name);
+  const branchLabel = formatBranchName(market.branchName || market.address || market.name);
 
   return (
     <Card className={cn(

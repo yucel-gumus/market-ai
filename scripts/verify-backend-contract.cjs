@@ -9,8 +9,15 @@ loadEnvConfig(process.cwd(), false, { info() {}, error() {} });
   });
   if (!response.ok) throw new Error(`Backend seçim sözleşmesi doğrulanamadı (HTTP ${response.status}). Yeni Python backend sürümünü yayımlayın.`);
   const data = await response.json();
-  if (data.selectionContractVersion !== 2 || data.usesProductIds !== true || data.unsafePriceFallback !== false || data.supportsIngredientAmounts !== true) {
+  if (
+    data.selectionContractVersion !== 3 ||
+    data.usesProductIds !== true ||
+    data.unsafePriceFallback !== false ||
+    data.supportsIngredientAmounts !== true ||
+    data.serverSideProductSearch !== true ||
+    data.returnsAlternatives !== true
+  ) {
     throw new Error('Backend gerekli güvenli seçim sözleşmesini desteklemiyor.');
   }
-  console.log('Backend contract v2 ready: product IDs, no unsafe fallback, ingredient quantities.');
+  console.log('Backend contract v3 ready: product IDs, server-side search, alternatives, no unsafe fallback, ingredient quantities.');
 })().catch(error => { console.error(error.message); process.exitCode = 1; });

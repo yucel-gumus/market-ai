@@ -65,10 +65,10 @@ export class ProductService {
 
   static async syncProducts(ids: string[], settings: Pick<ProductSearchRequest, 'latitude' | 'longitude' | 'distance' | 'depots'>): Promise<Product[]> {
     const products: Product[] = [];
-    // Small exact-ID batches respect the observed upstream page size and avoid title search.
-    for (let offset = 0; offset < ids.length; offset += DEFAULTS.PAGE_SIZE) {
-      const identities = [...new Set(ids.slice(offset, offset + DEFAULTS.PAGE_SIZE))];
-      const response = await this.searchAllProducts({ ...settings, identities, identityType: 'id', size: DEFAULTS.PAGE_SIZE }, '/sync-products');
+    // `v1/list/sync` tek istekte 50+ kimlik destekler; sepet yenileme en az istekle yapılır.
+    for (let offset = 0; offset < ids.length; offset += DEFAULTS.SYNC_BATCH_SIZE) {
+      const identities = [...new Set(ids.slice(offset, offset + DEFAULTS.SYNC_BATCH_SIZE))];
+      const response = await this.searchAllProducts({ ...settings, identities, identityType: 'id', size: identities.length }, '/sync-products');
       products.push(...response.content.filter(p => identities.includes(p.id)));
     }
     return products;

@@ -10,4 +10,6 @@ it('converts all nearest API distances from meters, including branches closer th
   const markets = await MarketService.searchNearbyMarkets({ latitude: 41, longitude: 29, distance: 1 });
   expect(markets.map(m => m.id)).toEqual(['near', 'far']);
   expect(markets[0].distance).toBeCloseTo(.094132562);
+  expect(markets[0].brand).toBe('A');
+  expect(markets[0].branchName).toBe('Near');
 });

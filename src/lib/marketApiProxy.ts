@@ -17,6 +17,7 @@ import { checkRateLimit } from '@/lib/rateLimit';
 
 export type MarketProductSearchBody = Partial<import('@/types').ProductSearchRequest> & { identities?: string[]; identityType?: string };
 export type MarketApiPath = typeof MARKET_API_PATHS[keyof typeof MARKET_API_PATHS];
+// `offer_market` (facetMap'te döner) bilerek dışarıdadır: upstream WAF bu alanla gelen isteklere 418 döner; filtre için `market_names` kullanılır.
 export const MARKET_FILTER_FIELDS = ['menu_category', 'main_category', 'sub_category', 'market_names', 'brand', 'refined_quantity_unit', 'refined_volume_weight', 'offer_price', 'offer_discount'] as const;
 
 /** JSON body'nin plain object olup olmadığını doğrular (null/array/primitive reddedilir) */
@@ -165,7 +166,7 @@ export async function proxyMarketApiPost(
 
   const res = NextResponse.json(isPlainObject(result.data)
     ? { ...result.data, checkedAt: new Date().toISOString() } : result.data);
-  res.headers.set('Cache-Control', CACHE_HEADERS.SHORT);
+  res.headers.set('Cache-Control', path === MARKET_API_PATHS.LIST_SYNC ? 'no-store' : CACHE_HEADERS.SHORT);
   return res;
 }
 

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULTS } from '@/constants';
 import apiClient from '@/lib/axios';
 import { ProductService, mergeProductPages } from './productService';
 vi.mock('@/lib/axios', () => ({ default: { post: vi.fn() } }));
@@ -52,9 +53,10 @@ describe('live API pagination integrity', () => {
   });
   it('refreshes exact IDs in batches and uses the same page contract', async () => {
     post.mockImplementation(async (_url, body) => ({ data: { numberOfFound: (body as { identities: string[] }).identities.length, content: (body as { identities: string[] }).identities.map(product) } }));
-    const ids = Array.from({ length: 26 }, (_, i) => String(i));
-    expect(await ProductService.syncProducts(ids, request)).toHaveLength(26);
+    const ids = Array.from({ length: DEFAULTS.SYNC_BATCH_SIZE + 1 }, (_, i) => String(i));
+    expect(await ProductService.syncProducts(ids, request)).toHaveLength(DEFAULTS.SYNC_BATCH_SIZE + 1);
     expect(post.mock.calls.every(call => call[0] === '/sync-products')).toBe(true);
     expect(post).toHaveBeenCalledTimes(2);
+    expect(post.mock.calls.map(call => (call[1] as { size: number }).size)).toEqual([DEFAULTS.SYNC_BATCH_SIZE, 1]);
   });
 });

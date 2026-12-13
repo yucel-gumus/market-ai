@@ -4,16 +4,32 @@ import { SEARCH } from '@/constants';
 import { ProductService, mergeProductPages, nextProductPage } from '@/services/productService';
 import type { SearchSettings } from '@/types';
 
-interface Props { query: string; searchSettings: SearchSettings | null; enabled?: boolean }
+export type ProductSortOrder = 'relevance' | 'lowest_price' | 'offer_unit_price';
 
-export const useProductSearch = ({ query, searchSettings, enabled = true }: Props) => {
+interface Props {
+  query: string;
+  searchSettings: SearchSettings | null;
+  enabled?: boolean;
+  onlyDiscounted?: boolean;
+  sortOrder?: ProductSortOrder;
+}
+
+export const useProductSearch = ({
+  query,
+  searchSettings,
+  enabled = true,
+  onlyDiscounted = false,
+  sortOrder = 'relevance',
+}: Props) => {
   const active = Boolean(enabled && searchSettings && query.trim().length >= SEARCH.MIN_QUERY_LENGTH);
   const result = useInfiniteQuery({
-    queryKey: ['products', query.trim(), searchSettings?.depots, searchSettings?.latitude, searchSettings?.longitude, searchSettings?.distance],
+    queryKey: ['products', query.trim(), searchSettings?.depots, searchSettings?.latitude, searchSettings?.longitude, searchSettings?.distance, onlyDiscounted, sortOrder],
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) => ProductService.searchProducts({
       keywords: query.trim(), latitude: searchSettings!.latitude, longitude: searchSettings!.longitude,
       distance: searchSettings!.distance, depots: searchSettings!.depots, pages: pageParam, size: SEARCH.LIVE_PAGE_SIZE,
+      ...(onlyDiscounted ? { offer_discount: ['true'] } : {}),
+      ...(sortOrder !== 'relevance' ? { order: { name: sortOrder, type: 'asc' as const } } : {}),
     }, '/search-products', signal),
     getNextPageParam: (_last, pages) => {
       // Expose inconsistent/repeating pagination as a recoverable visible error below.
