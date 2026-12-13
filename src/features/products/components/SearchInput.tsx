@@ -29,8 +29,8 @@ export function SearchInput({
   const inputId = useId();
 
   const handleClear = () => {
-    onClear();
     inputRef.current?.focus();
+    onClear();
   };
 
   return (

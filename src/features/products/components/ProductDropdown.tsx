@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Package, Store, Ruler, Search, Plus, Check } from 'lucide-react';
+import { SEARCH } from '@/constants';
 import { Product } from '@/types';
 import { cn } from '@/lib/utils';
 import { findOptimalDepot, depotDiscountInfo } from '@/lib/shoppingUtils';
@@ -46,7 +47,7 @@ export function ProductDropdown({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || query.trim().length < SEARCH.MIN_QUERY_LENGTH) return null;
   const uniqueProducts = getUniqueProducts(products, query);
 
   return (

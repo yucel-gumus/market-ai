@@ -361,9 +361,9 @@ export default function AiChatPage() {
                           pipeline.handleSubmit();
                         }
                       }}
-                      className="w-full rounded-2xl border-2 border-[#BCC7D2] bg-[#F5F9F5] px-4 py-3.5 text-base font-semibold text-[#253341] placeholder:text-[#3E5164]/65 focus:border-[#EC7D55] focus:outline-none shadow-xs"
+                      className="w-full rounded-2xl border-2 border-[#BCC7D2] bg-[#F5F9F5] pl-4 pr-12 py-3.5 text-base font-semibold text-[#253341] placeholder:text-[#3E5164]/65 focus:border-[#EC7D55] focus:outline-none shadow-xs"
                     />
-                    <Search className="absolute right-4 top-4 h-5 w-5 text-[#3E5164]" aria-hidden />
+                    <Search className="pointer-events-none absolute right-4 top-4 h-5 w-5 text-[#3E5164]" aria-hidden />
                   </div>
 
                   <div className="grid gap-3">
