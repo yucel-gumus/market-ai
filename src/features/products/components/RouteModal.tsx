@@ -104,6 +104,7 @@ export function RouteModal({
               <SingleRouteStepCard 
                 selectedStore={selectedStore}
                 routeInfo={routeInfo}
+                totalCost={totalCost}
               />
             </div>
 
@@ -134,9 +135,12 @@ export function RouteModal({
 interface SingleRouteStepCardProps {
   selectedStore: ProductDepotInfo;
   routeInfo: RouteInfo | null;
+  /** Bu şubeden alınacak sepetin toplamı. `selectedStore.price` tek bir ürünün fiyatıdır, gösterilmez. */
+  totalCost?: number;
 }
 
-function SingleRouteStepCard({ selectedStore, routeInfo }: SingleRouteStepCardProps) {
+function SingleRouteStepCard({ selectedStore, routeInfo, totalCost }: SingleRouteStepCardProps) {
+  const totalLabel = totalCost !== undefined ? `₺${totalCost.toFixed(2)}` : '—';
   return (
     <Card className="p-4 bg-[#DCE3EA] border-[#BCC7D2] shadow-2xs rounded-2xl space-y-3">
       <div className="flex items-center justify-between gap-3">
@@ -162,7 +166,7 @@ function SingleRouteStepCard({ selectedStore, routeInfo }: SingleRouteStepCardPr
           </div>
         </div>
         <div className="text-sm font-bold text-[#253341] bg-[#DBE6DD] border border-[#BCC7D2] px-3 py-1 rounded-xl shrink-0">
-          ₺{selectedStore.price}
+          {totalLabel}
         </div>
       </div>
       
@@ -170,9 +174,9 @@ function SingleRouteStepCard({ selectedStore, routeInfo }: SingleRouteStepCardPr
         <div className="flex items-center justify-between text-xs">
           <div className="flex items-center gap-2 text-[#3E5164]">
             <Package className="h-4 w-4 text-[#AB421C] stroke-[2.5]" />
-            <span className="line-clamp-1 font-bold text-[#253341]">Hedef Mağaza Ürünü</span>
+            <span className="line-clamp-1 font-bold text-[#253341]">Bu şubedeki sepet toplamı</span>
           </div>
-          <span className="font-bold text-[#253341]">₺{selectedStore.price}</span>
+          <span className="font-bold text-[#253341]">{totalLabel}</span>
         </div>
       </div>
     </Card>

@@ -47,4 +47,22 @@ describe('planCartChanges', () => {
     expect(changes.productIds).toEqual(['p-1', 'p-2']);
     expect(changes.removes).toEqual(['p-7']);
   });
+  it('malzemeyi normalize ederek eşleştirir (büyük/küçük harf, boşluk)', () => {
+    const changes = planCartChanges(plan([{ ingredient: ' Kuru Soğan ', product: product('p-2', 'Soğan'), depotId: 'd-1' }]),
+      [{ ingredient: 'kuru soğan', product: product('p-1', 'Eski Soğan') }]);
+    expect(changes.removes).toEqual(['p-1']);
+    expect(changes.productIds).toEqual(['p-2']);
+  });
+
+  it('ürün değişince adedi yeni paketin boyutuna göre yeniden hesaplar', () => {
+    const changes = planCartChanges(plan([{ ingredient: 'un', product: product('p-2', 'Un 500 g'), depotId: 'd-1' }]),
+      [{ ingredient: 'un', product: product('p-1', 'Un 1 Kg'), quantity: 1, quantityFor: () => 2 }]);
+    expect(changes.adds[0].quantity).toBe(2);
+  });
+
+  it('yeni paket için adet hesaplanamıyorsa mevcut adedi korur', () => {
+    const changes = planCartChanges(plan([{ ingredient: 'un', product: product('p-2', 'Un'), depotId: 'd-1' }]),
+      [{ ingredient: 'un', product: product('p-1', 'Un 1 Kg'), quantity: 3, quantityFor: () => undefined }]);
+    expect(changes.adds[0].quantity).toBe(3);
+  });
 });

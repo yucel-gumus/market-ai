@@ -1,4 +1,5 @@
 import { TIMEOUTS_MS } from '@/constants';
+import { extractServerMessage } from '@/lib/errorUtils';
 import { logger } from '@/lib/logger';
 
 export interface ApiRequestConfig {
@@ -87,13 +88,10 @@ async function request<T>(
     const data = await parseResponseBody(response);
 
     if (!response.ok) {
-      const record = typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : null;
       const errorMessage =
-        (typeof record?.error === 'string' && record.error) ||
-        (typeof record?.detail === 'string' && record.detail) ||
-        (typeof record?.message === 'string' && record.message) ||
+        extractServerMessage(data) ||
         response.statusText ||
-        'Unknown error';
+        `İstek başarısız oldu (${response.status})`;
       const statusCode = response.status || 'No status';
 
       logger.error('apiClient', `API Error [${statusCode}]`, {

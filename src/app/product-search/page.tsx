@@ -66,14 +66,19 @@ export default function ProductSearchPage() {
     data: products = [],
     isLoading: isProductsLoading,
     error: productsError,
-    totalResults, loadedResults, isComplete, isFetching: isSearchFetching, retrySearch,
+    totalResults, loadedResults, isComplete, isApproximateMatch, hasMoreToLoad, isFetching: isSearchFetching, loadMore, retrySearch,
   } = useProductSearch({
     query: debouncedQuery,
     searchSettings,
   });
 
   const searchStats: SearchStats = {
-    totalResults, loadedResults, complete: isComplete, loadingMore: isSearchFetching,
+    totalResults,
+    loadedResults,
+    complete: isComplete,
+    loadingMore: isSearchFetching,
+    approximateMatch: isApproximateMatch,
+    hasMore: hasMoreToLoad,
   };
 
   // Debounce penceresinde "sonuç bulunamadı" denmemeli (bkz. ai-chat): arama sürüyor sayılır.
@@ -165,6 +170,7 @@ export default function ProductSearchPage() {
                 query={searchQuery}
                 isLoading={isSearchBusy}
                 error={productsError?.message}
+                onLoadMore={() => { setIsDropdownOpen(true); void loadMore(); }}
               />
               {productsError && <Button type="button" onClick={() => { setIsDropdownOpen(true); void retrySearch(); }}>Aramayı yeniden dene</Button>}
 

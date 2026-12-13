@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useId, useMemo } from 'react';
 import { Check, ChevronDown, MapPin, Search, X } from 'lucide-react';
+import { SEARCH } from '@/constants';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -33,9 +34,7 @@ export function AddressSearch({
   
   const { 
     data: addresses = [], 
-    isLoading: isSearchLoading, 
     isFetching: isSearchFetching,
-    isPending: isSearchPending,
     error: searchError 
   } = useAddressSearch(debouncedQuery);
 
@@ -87,7 +86,12 @@ export function AddressSearch({
     setIsOpen(false);
   };
 
-  const showLoading = isLoading || isSearchLoading || isSearchFetching || isSearchPending || searchQuery.trim() !== debouncedQuery.trim();
+  // Devre dışı (2 karakterden kısa) sorgu TanStack'te sürekli `isPending` kalır; onu
+  // "yükleniyor" saymak boş kutuda bile spinner'ı sonsuza dek döndürüyordu. Yalnızca
+  // gerçekten arama yapılacak uzunlukta ve debounce/fetch sürerken yükleniyor denir.
+  const canSearch = searchQuery.trim().length >= SEARCH.MIN_QUERY_LENGTH;
+  const isDebouncing = searchQuery.trim() !== debouncedQuery.trim();
+  const showLoading = isLoading || (canSearch && (isDebouncing || isSearchFetching));
   const shouldShowDropdown = isOpen && searchQuery.trim().length > 0;
   // Aynı adres birden fazla kez dönebiliyor (servis tekrarları): gösterimde tekilleştir.
   const uniqueAddresses = useMemo(() => {
@@ -101,7 +105,7 @@ export function AddressSearch({
   }, [addresses]);
   // "Sonuç bulunamadı" yalnızca arama gerçekten tamamlandığında söylenir; aksi halde
   // kullanıcı arama sürerken "yok" sanıp vazgeçiyor.
-  const searchSettled = !showLoading && !searchError && searchQuery.trim() === debouncedQuery.trim();
+  const searchSettled = canSearch && !showLoading && !searchError && !isDebouncing;
 
   return (
     <div 
@@ -186,7 +190,7 @@ export function AddressSearch({
               </div>
             )}
 
-            {uniqueAddresses.length > 0 && !showLoading && (
+            {canSearch && uniqueAddresses.length > 0 && !showLoading && (
               <div className="space-y-1 p-1">
                 {uniqueAddresses.map((address, index) => (
                   <Button
@@ -216,7 +220,7 @@ export function AddressSearch({
               </div>
             )}
 
-            {searchSettled && uniqueAddresses.length === 0 && searchQuery.trim().length >= 2 && (
+            {searchSettled && uniqueAddresses.length === 0 && (
               <div className="p-4 text-center text-sm font-medium text-[#3E5164]">
                 <div className="flex items-center justify-center gap-2">
                   <MapPin className="h-4 w-4 text-[#AB421C]" />
@@ -225,9 +229,9 @@ export function AddressSearch({
               </div>
             )}
 
-            {!showLoading && !searchError && searchQuery.trim().length < 2 && searchQuery.trim().length > 0 && (
+            {!canSearch && searchQuery.trim().length > 0 && (
               <div className="p-4 text-center text-xs font-semibold text-[#3E5164]">
-                En az 2 karakter yazın...
+                En az {SEARCH.MIN_QUERY_LENGTH} karakter yazın...
               </div>
             )}
           </div>

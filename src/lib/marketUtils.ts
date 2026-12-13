@@ -179,3 +179,27 @@ export function getStoreTheme(marketName?: string | null): StoreTheme {
     ...shade,
   };
 }
+
+/**
+ * Yakın şube servisi (`v2/nearest`) her zincirden en fazla 10 şube döndürür.
+ * Yoğun bölgelerde geniş yarıçap seçilse bile en uzak şube yarıçapın altında kalırsa
+ * kullanıcıya dürüst bilgi göstermek için tetiklenir.
+ */
+export function getChainBranchCapHint(
+  markets: Market[],
+  requestedDistanceKm: number,
+): { farthestKm: number } | null {
+  if (requestedDistanceKm < 5 || markets.length === 0) return null;
+  const chainCounts = new Map<string, number>();
+  let farthestKm = -1;
+  for (const market of markets) {
+    const chain = (market.brand || market.name || '').trim().toLocaleLowerCase('tr-TR');
+    if (chain) chainCounts.set(chain, (chainCounts.get(chain) ?? 0) + 1);
+    if (typeof market.distance === 'number' && Number.isFinite(market.distance) && market.distance >= 0) {
+      if (market.distance > farthestKm) farthestKm = market.distance;
+    }
+  }
+  const hitCap = [...chainCounts.values()].some(count => count >= 10);
+  if (!hitCap || farthestKm < 0 || farthestKm >= requestedDistanceKm - 0.5) return null;
+  return { farthestKm };
+}

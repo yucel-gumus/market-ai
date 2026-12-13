@@ -14,6 +14,22 @@ export function validPrice(value: unknown): number | null {
   return Number.isFinite(price) && price > 0 ? price : null;
 }
 
+/**
+ * İndirimli şube teklifinde eski fiyat ve yüzde bilgisini doğrular.
+ * Geçersiz veya indirim göstermeyen değerler UI'da çizili fiyat çıkarmasın diye null döner.
+ */
+export function depotDiscountInfo(depot: ProductDepotInfo): { originalPrice: number; percent: number } | null {
+  const price = validPrice(depot.price);
+  const originalPrice = validPrice(depot.discountlessPrice);
+  if (price === null || originalPrice === null || originalPrice <= price) return null;
+  const ratio = depot.discountRatio;
+  const percent = typeof ratio === 'number' && Number.isFinite(ratio) && ratio > 0 && ratio < 1
+    ? Math.round(ratio * 100)
+    : Math.round(((originalPrice - price) / originalPrice) * 100);
+  if (percent < 1) return null;
+  return { originalPrice, percent };
+}
+
 export function itemQuantity(item: CartItem): number {
   return typeof item.quantity === 'number' && Number.isInteger(item.quantity) && item.quantity > 0
     ? item.quantity : 1;

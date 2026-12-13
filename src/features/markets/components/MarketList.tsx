@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { InlineAlert } from '@/components/ui/inline-alert';
 import { DEFAULTS } from '@/constants';
 import { useMarketFiltering } from '@/features/markets/hooks/useMarketFiltering';
-import { marketKey } from '@/lib/marketUtils';
+import { getChainBranchCapHint, marketKey } from '@/lib/marketUtils';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
 import { Market, ParsedAddress } from '@/types';
@@ -73,6 +73,7 @@ export function MarketList({
 
   const getSelectedMarkets = (): Market[] =>
     filteredMarkets.filter((market) => !hiddenMarkets.has(marketKey(market)));
+  const branchCapHint = getChainBranchCapHint(markets, distance);
 
   const handleSaveAndNavigate = (destination: '/ai-chat' | '/product-search') => {
     setSaveError(null);
@@ -160,6 +161,12 @@ export function MarketList({
           </button>
         </div>
       </div>
+
+      {branchCapHint && (
+        <p className="text-xs text-[#3E5164] px-1">
+          Bu bölgede servis her zincirden en fazla 10 şube döndürür (en uzak şube: {branchCapHint.farthestKm.toFixed(2).replace('.', ',')} km).
+        </p>
+      )}
 
       {saveError && (
         <InlineAlert

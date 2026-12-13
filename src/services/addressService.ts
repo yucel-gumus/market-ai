@@ -1,6 +1,7 @@
 import { SEARCH } from '@/constants';
 import { parseAddressResult } from '@/lib/addressParse';
 import apiClient from '@/lib/axios';
+import { rethrowApiError } from '@/lib/errorUtils';
 import { logger } from '@/lib/logger';
 import { AddressSearchResult, ParsedAddress, ApiResponse } from '@/types';
 
@@ -26,16 +27,8 @@ export class AddressService {
       return this.transformAddresses(response.data.data);
     } catch (error: unknown) {
       logger.error('addressService', 'Adres arama başarısız', error);
-
-      if (error && typeof error === 'object' && 'isNetworkError' in error && Boolean((error as { isNetworkError?: unknown }).isNetworkError)) {
-        throw new Error('Adres arama sırasında ağ hatası oluştu');
-      }
-
-      if (error instanceof Error) {
-        throw new Error(error.message || 'Adres arama başarısız');
-      }
-
-      throw new Error('Adres arama başarısız');
+      // HTTP durumu korunur: 400/429 gibi kesin hatalar yeniden denenmesin.
+      rethrowApiError(error, 'Adres arama başarısız', 'Adres arama sırasında ağ hatası oluştu');
     }
   }
 

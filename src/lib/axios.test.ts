@@ -14,7 +14,7 @@ describe('fetch-backed apiClient', () => {
   });
 
   it('builds relative GET URLs with query parameters and omits baseURL for absolute URLs', async () => {
-    const fetchMock = vi.fn(async () =>
+    const fetchMock = vi.fn<typeof fetch>(async () =>
       new Response(JSON.stringify({ ok: true }), { status: 200 })
     );
     vi.stubGlobal('fetch', fetchMock);

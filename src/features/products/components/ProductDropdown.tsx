@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Package, Store, Ruler, Search, Plus, Check } from 'lucide-react';
 import { Product } from '@/types';
 import { cn } from '@/lib/utils';
-import { findOptimalDepot } from '@/lib/shoppingUtils';
+import { findOptimalDepot, depotDiscountInfo } from '@/lib/shoppingUtils';
 import { generateKey } from '@/lib/stringUtils';
 import { Button } from '@/components/ui/button';
 import { StoreBadge } from '@/components/StoreBadge';
@@ -97,6 +97,7 @@ interface ProductDropdownItemProps {
 function ProductDropdownItem({ product, onAddToCart, onProductAdded, isInCart }: ProductDropdownItemProps) {
   const depots = product.productDepotInfoList ?? [];
   const cheapestDepot = findOptimalDepot(product, []);
+  const discountInfo = cheapestDepot ? depotDiscountInfo(cheapestDepot) : null;
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -147,6 +148,16 @@ function ProductDropdownItem({ product, onAddToCart, onProductAdded, isInCart }:
           <span className="font-bold bg-[#DBE6DD] border border-[#BCC7D2] text-[#253341] px-2 py-0.5 rounded-md shadow-2xs text-xs">
             {cheapestDepot ? `₺${cheapestDepot.price}` : 'Fiyat yok'}
           </span>
+          {discountInfo && (
+            <>
+              <span className="line-through text-[11px] text-[#3E5164]">
+                ₺{discountInfo.originalPrice.toFixed(2)}
+              </span>
+              <span className="text-[10px] font-bold bg-[#F2A488]/40 text-[#AB421C] border border-[#AB421C]/30 px-1.5 py-0.5 rounded-md">
+                %{discountInfo.percent} indirim
+              </span>
+            </>
+          )}
           {cheapestDepot?.unitPrice && (
             <span className="text-[11px] text-[#3E5164] font-medium">
               ({cheapestDepot.unitPrice})
@@ -231,9 +242,10 @@ function getUniqueProducts(products: Product[], query?: string): Product[] {
     });
 
   return uniqueProducts.sort((a, b) => {
-    const aTitle = a.title.toLowerCase();
-    const bTitle = b.title.toLowerCase();
-    const searchQuery = query ? query.toLowerCase().trim() : '';
+    // tr-TR: "İçim Süt".toLowerCase() birleşik noktalı "i̇" üretir ve "içim" ile eşleşmez.
+    const aTitle = a.title.toLocaleLowerCase('tr-TR');
+    const bTitle = b.title.toLocaleLowerCase('tr-TR');
+    const searchQuery = query ? query.toLocaleLowerCase('tr-TR').trim() : '';
 
     if (searchQuery) {
       const aExactMatch = aTitle === searchQuery;

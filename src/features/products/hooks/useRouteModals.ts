@@ -49,6 +49,7 @@ export function useRouteModals(
     setRouteInfo(null);
     setRealRouteDistance(undefined);
     setRealRouteTime(undefined);
+    setRealRouteLegs(undefined);
   }, []);
 
   const handleRouteFound = useCallback((info: RouteInfo) => {

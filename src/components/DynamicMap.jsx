@@ -53,6 +53,7 @@ export default function DynamicMap({ selectedStore, destinations = [], showRoute
     if (!container.current || !coordsOf({ latitude, longitude })) return;
     let disposed = false;
     let map;
+    let routeTimer;
     const controller = new AbortController();
     setError(null);
 
@@ -80,45 +81,59 @@ export default function DynamicMap({ selectedStore, destinations = [], showRoute
       }).addTo(map).bindPopup(popup(stop.name || 'Mağaza', stop.market || '')));
       const layers = [start, ...markers];
       if (markers.length) map.fitBounds(L.featureGroup(layers).getBounds().pad(0.15));
-      if (validStops.length !== stops.length) { setError('Bazı şubelerin konumu doğrulanamadı.'); return; }
-      if (!showRoute || !validStops.length) return;
+      // Erken `return` YOK: effect her durumda aşağıdaki cleanup'ı döndürmeli, yoksa harita
+      // kaldırılmaz ve sonraki çalışmada "Map container is already initialized" hatası oluşur.
+      const allStopsValid = validStops.length === stops.length;
+      if (!allStopsValid) setError('Bazı şubelerin konumu doğrulanamadı.');
 
       // Özet ve durak başına değerler TEK kaynaktan gelir: haritanın çizdiği rota ile
       // durak satırları aynı OSRM yanıtından beslenir. Ayrı bir yönlendirme kütüphanesi
       // kullanılmıyor (ikinci bir istek ve tutarsız bacak verisi üretmiyordu).
-      warnIfDemoServer();
-      const ordered = [L.latLng(latitude, longitude), ...validStops.map(stop => L.latLng(stop.latitude, stop.longitude))];
-      const coords = ordered.map(point => `${point.lng.toFixed(6)},${point.lat.toFixed(6)}`).join(';');
-      fetch(`${LEAFLET.OSRM_SERVICE}/driving/${coords}?overview=full&geometries=geojson&steps=false`, { signal: controller.signal })
-        .then(response => response.json())
-        .then(data => {
-          if (disposed) return;
-          const route = data?.routes?.[0];
-          if (!route) throw new Error('Rota döndürülmedi.');
-          if (route.geometry) {
-            layers.push(L.geoJSON(route.geometry, { style: { color: '#AB421C', weight: 5, opacity: 0.9 } }).addTo(map));
-            map.fitBounds(L.featureGroup(layers).getBounds().pad(0.15));
-          }
-          const distance = route.distance / 1000;
-          const time = route.duration / 60;
-          const legs = (route.legs || []).map(leg => ({ distance: leg.distance / 1000, time: leg.duration / 60 }));
-          if (store) {
-            callbacks.current.onRouteFound?.({ distance: distance.toFixed(1), time: Math.round(time), timeText: `${Math.round(time)} dakika`, routeType: 'Arabayla' });
-            return;
-          }
-          callbacks.current.onMultiRouteFound?.({ distance, time, legs: legs.length ? legs : undefined });
-        })
-        .catch(() => {
-          if (disposed) return;
-          // Sessizce yanlış süre göstermektense: özet yok, durak satırlarında tahmin gösterilmez.
-          setError('Araç rotası alınamadı. Durak konumları haritada gösteriliyor.');
-          if (store) callbacks.current.onRouteFound?.({ distance: '—', time: '—', timeText: 'Hesaplanamadı', routeType: 'Arabayla', error: 'Rota alınamadı' });
-        });
+      const requestRoute = () => {
+        if (disposed) return;
+        const ordered = [L.latLng(latitude, longitude), ...validStops.map(stop => L.latLng(stop.latitude, stop.longitude))];
+        const coords = ordered.map(point => `${point.lng.toFixed(6)},${point.lat.toFixed(6)}`).join(';');
+        fetch(`${LEAFLET.OSRM_SERVICE}/driving/${coords}?overview=full&geometries=geojson&steps=false`, { signal: controller.signal })
+          .then(response => {
+            if (!response.ok) throw new Error(`Rota servisi ${response.status}`);
+            return response.json();
+          })
+          .then(data => {
+            if (disposed) return;
+            const route = data?.routes?.[0];
+            if (!route) throw new Error('Rota döndürülmedi.');
+            if (route.geometry) {
+              layers.push(L.geoJSON(route.geometry, { style: { color: '#AB421C', weight: 5, opacity: 0.9 } }).addTo(map));
+              map.fitBounds(L.featureGroup(layers).getBounds().pad(0.15));
+            }
+            const distance = route.distance / 1000;
+            const time = route.duration / 60;
+            const legs = (route.legs || []).map(leg => ({ distance: leg.distance / 1000, time: leg.duration / 60 }));
+            if (store) {
+              callbacks.current.onRouteFound?.({ distance: distance.toFixed(1), time: Math.round(time), timeText: `${Math.round(time)} dakika`, routeType: 'Arabayla' });
+              return;
+            }
+            callbacks.current.onMultiRouteFound?.({ distance, time, legs: legs.length ? legs : undefined });
+          })
+          .catch(() => {
+            if (disposed) return;
+            // Sessizce yanlış süre göstermektense: özet yok, durak satırlarında tahmin gösterilmez.
+            setError('Araç rotası alınamadı. Durak konumları haritada gösteriliyor.');
+            if (store) callbacks.current.onRouteFound?.({ distance: '—', time: '—', timeText: 'Hesaplanamadı', routeType: 'Arabayla', error: 'Rota alınamadı' });
+          });
+      };
+
+      if (allStopsValid && showRoute && validStops.length) {
+        warnIfDemoServer();
+        // İstek bir tık ertelenir: effect hemen temizlenirse (React StrictMode'un çift mount'u,
+        // hızlı aç/kapa) rota servisine boşa giden, iptal edilecek bir istek hiç atılmaz.
+        routeTimer = setTimeout(requestRoute, 0);
+      }
     } catch {
       setError('Harita veya rota servisi yüklenemedi.');
     }
 
-    return () => { disposed = true; controller.abort(); map?.remove(); };
+    return () => { disposed = true; clearTimeout(routeTimer); controller.abort(); map?.remove(); };
   }, [latitude, longitude, destinationKey, storeKey, showRoute]);
 
   return <div className="relative h-full min-h-[380px] w-full">

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getMarketLogo, getStoreTheme } from './marketUtils';
+import { getChainBranchCapHint, getMarketLogo, getStoreTheme } from './marketUtils';
+import type { Market } from '@/types';
 
 const BASE_LOGO_URL = 'https://marketfiyati.org.tr/assets/images/marketim/logos';
 
@@ -39,5 +40,33 @@ describe('getStoreTheme', () => {
     const custom = getStoreTheme('Yerel Market');
     expect(custom.label).toBe('Yerel Market');
     expect(custom.shortCode).toBe('YM');
+  });
+});
+
+describe('getChainBranchCapHint', () => {
+  const makeMarket = (id: string, brand: string, distance: number): Market => ({
+    id,
+    name: `${brand} Şube ${id}`,
+    brand,
+    address: 'Kadıköy',
+    distance,
+    latitude: 41,
+    longitude: 29,
+  });
+
+  it('returns farthestKm when a chain hits 10 branches and stays noticeably inside requested radius', () => {
+    const markets = Array.from({ length: 10 }, (_, idx) => makeMarket(`m-${idx}`, 'Migros', 0.4 + idx * 0.5));
+    expect(getChainBranchCapHint(markets, 10)).toEqual({ farthestKm: 4.9 });
+  });
+
+  it('returns null when requested distance is small, no chain hits 10 branches, or farthest reaches radius', () => {
+    const tenMarkets = Array.from({ length: 10 }, (_, idx) => makeMarket(`m-${idx}`, 'Migros', 0.4 + idx * 0.5));
+    expect(getChainBranchCapHint(tenMarkets, 3)).toBeNull();
+
+    const nineMarkets = tenMarkets.slice(0, 9);
+    expect(getChainBranchCapHint(nineMarkets, 10)).toBeNull();
+
+    const nearEdge = tenMarkets.map((m, idx) => (idx === 9 ? { ...m, distance: 9.7 } : m));
+    expect(getChainBranchCapHint(nearEdge, 10)).toBeNull();
   });
 });

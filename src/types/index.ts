@@ -84,6 +84,7 @@ export interface ProductDepotInfo {
   indexTime?: string;
   discount?: boolean;
   discountRatio?: number | null;
+  discountlessPrice?: number | null;
   promotionText?: string | null;
   marketAdi: string;
   latitude?: number;
@@ -237,6 +238,8 @@ export interface SearchStats {
   loadedResults?: number;
   complete?: boolean;
   loadingMore?: boolean;
+  approximateMatch?: boolean;
+  hasMore?: boolean;
 }
 
 export interface RouteInfo {

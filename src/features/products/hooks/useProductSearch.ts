@@ -25,13 +25,20 @@ export const useProductSearch = ({ query, searchSettings, enabled = true }: Prop
   const products = useMemo(() => mergeProductPages(pages ?? []), [pages]);
   let paginationError: Error | null = null;
   try { if (pages) nextProductPage(pages); } catch (error) { paginationError = error as Error; }
+  const loadedPages = pages?.length ?? 0;
+  const isApproximateMatch = pages?.[0]?.searchResultType === 3;
   const { hasNextPage, isFetching, isError, fetchNextPage } = result;
+  const canAutoLoad = active && hasNextPage && !isFetching && !isError && !paginationError && loadedPages < SEARCH.AUTO_LOAD_MAX_PAGES;
+  const hasMoreToLoad = Boolean(active && hasNextPage && !paginationError && loadedPages >= SEARCH.AUTO_LOAD_MAX_PAGES);
   useEffect(() => {
-    if (active && hasNextPage && !isFetching && !isError) void fetchNextPage();
-  }, [active, hasNextPage, isFetching, isError, fetchNextPage]);
+    if (canAutoLoad) void fetchNextPage();
+  }, [canAutoLoad, fetchNextPage]);
   const totalResults = pages?.reduce((max, page) => Math.max(max, page.numberOfFound ?? 0), products.length) ?? 0;
   return { ...result, data: products, totalResults, loadedResults: products.length,
     isComplete: active && result.isSuccess && !result.isFetching && !result.hasNextPage && !paginationError,
+    isApproximateMatch,
+    hasMoreToLoad,
+    loadMore: () => result.fetchNextPage(),
     error: paginationError ?? result.error,
     retrySearch: () => result.isFetchNextPageError ? result.fetchNextPage() : result.refetch(),
   };

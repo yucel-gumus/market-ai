@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { MarketService } from '@/services/marketService';
 import { Market, MarketSearchRequest } from '@/types';
-import { isApiError, getErrorMessage } from '@/lib/errorUtils';
+import { isRetryableError, getErrorMessage } from '@/lib/errorUtils';
 
 export const useMarketSearch = (request: MarketSearchRequest | null) => {
   return useQuery<Market[], Error>({
@@ -21,12 +21,8 @@ export const useMarketSearch = (request: MarketSearchRequest | null) => {
     staleTime: 2 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
     
-    retry: (failureCount, error) => {
-      if (isApiError(error)) {
-        return false;
-      }
-      return failureCount < 3;
-    },
+    // Yalnızca ağ/5xx hataları yeniden denenir; 400 doğrulama ve 429 hız sınırı kesin hatadır.
+    retry: (failureCount, error) => isRetryableError(error) && failureCount < 3,
     
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
     refetchOnWindowFocus: true,

@@ -22,8 +22,9 @@ export const DEFAULTS = {
 export const SEARCH = {
   MIN_QUERY_LENGTH: 2,
   ADDRESS_RESULT_LIMIT: 10,
-  /** Canlı arama: tek sayfa (hızlı UX) */
+  /** Canlı arama: sayfa başı kayıt ve otomatik yüklenecek azami sayfa (WAF / 90 istek-dk limiti koruması). */
   LIVE_PAGE_SIZE: 24,
+  AUTO_LOAD_MAX_PAGES: 4,
 } as const;
 
 export const DISTANCE = {

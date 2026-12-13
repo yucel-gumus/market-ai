@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { DISTANCE, TIMEOUTS_MS } from '@/constants';
 import { getPythonApiKey, getPythonApiUrl, isProduction } from '@/lib/env';
+import { extractServerMessage } from '@/lib/errorUtils';
 import { logger } from '@/lib/logger';
 import { isPlainObject, validateLatLngDistance } from '@/lib/marketApiProxy';
 import { checkRateLimit } from '@/lib/rateLimit';
@@ -110,11 +111,8 @@ export async function proxyToBackend(
     }
 
     if (!response.ok) {
-      const errorMessage =
-        (data?.detail as string) ||
-        (data?.message as string) ||
-        (data?.error as string) ||
-        'Backend hatası';
+      // `detail` FastAPI doğrulama hatalarında dizi gelir; istemciye her zaman string dön.
+      const errorMessage = extractServerMessage(data) || 'Backend hatası';
 
       return NextResponse.json(
         { success: false, error: errorMessage },

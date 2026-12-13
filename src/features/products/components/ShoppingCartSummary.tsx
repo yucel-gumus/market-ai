@@ -3,7 +3,7 @@ import { ShoppingCart, Package, MapPin } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { StoreBadge } from '@/components/StoreBadge';
-import { coordsOf, itemQuantity, validPrice } from '@/lib/shoppingUtils';
+import { coordsOf, depotDiscountInfo, itemQuantity, validPrice } from '@/lib/shoppingUtils';
 import type { ConsolidationPlan, ConsolidationPlans, OptimizedShopping, MarketGroup, ProductDepotInfo, ShoppingMode } from '@/types';
 import { formatBranchName } from '@/lib/stringUtils';
 
@@ -106,7 +106,7 @@ export function ShoppingCartSummary({ optimization, mode, onModeChange, onQuanti
         {planModes.map(planMode => {
           const plan = plans![planMode]!;
           const branchLabel = plan.branches.map(branch => branch.marketAdi || branch.depotName || branch.depotId).join(' + ');
-          const sign = plan.delta > 0 ? '+' : '−';
+          const sign = plan.delta > 0 ? '+' : plan.delta < 0 ? '−' : '';
           return (
             <div key={planMode} role="status" className="rounded-xl border border-[#EC7D55] bg-[#DBE6DD] p-3 space-y-2">
               <p className="text-sm font-bold text-[#253341]">{labels[planMode]} planı hazır{planScope}: {branchLabel} · {money(plan.total)}</p>
@@ -170,7 +170,10 @@ function MarketGroupCard({ group, onRemoveItem, onQuantityChange }: {
       </div>
       <span className="text-sm font-bold text-[#253341] bg-[#DBE6DD] border border-[#BCC7D2] px-2.5 py-0.5 rounded-lg">{money(group.subtotal)}</span>
     </div>
-    {group.items.map(item => <div key={item.product.id} className="rounded-xl border border-[#BCC7D2] p-3 bg-[#F5F9F5] space-y-2">
+    {group.items.map(item => {
+      const discountInfo = depotDiscountInfo(item.selectedDepot);
+      return (
+      <div key={item.product.id} className="rounded-xl border border-[#BCC7D2] p-3 bg-[#F5F9F5] space-y-2">
       <div className="flex items-start gap-2 text-[#253341]">
         <Package className="h-4 w-4 shrink-0 mt-0.5 text-[#3E5164]" /><span className="text-sm font-bold break-words">{item.product.title}</span>
       </div>
@@ -178,12 +181,26 @@ function MarketGroupCard({ group, onRemoveItem, onQuantityChange }: {
         <label className="flex items-center gap-2 text-xs text-[#3E5164]">Adet
           <input aria-label={`${item.product.title} adet`} type="number" min={1} max={999} step={1} value={itemQuantity(item)} onChange={e => onQuantityChange(item.product.id, Number(e.target.value))} className="w-20 rounded-lg border border-[#BCC7D2] bg-[#EDF3EE] text-[#253341] p-2 text-sm" />
         </label>
-        <span className="text-xs text-[#3E5164]">{money(validPrice(item.selectedDepot.price) ?? 0)} / adet · <strong className="text-[#253341]">{money((validPrice(item.selectedDepot.price) ?? 0) * itemQuantity(item))}</strong></span>
+        <span className="flex flex-wrap items-center gap-1.5 text-xs text-[#3E5164]">
+          {money(validPrice(item.selectedDepot.price) ?? 0)} / adet
+          {discountInfo && (
+            <>
+              <span className="line-through text-[11px]">{money(discountInfo.originalPrice)}</span>
+              <span className="text-[10px] font-bold bg-[#F2A488]/40 text-[#AB421C] border border-[#AB421C]/30 px-1.5 py-0.5 rounded-md">
+                %{discountInfo.percent} indirim
+              </span>
+            </>
+          )}
+          {' · '}
+          <strong className="text-[#253341]">{money((validPrice(item.selectedDepot.price) ?? 0) * itemQuantity(item))}</strong>
+        </span>
         <Button type="button" variant="ghost" size="sm" onClick={() => onRemoveItem(item.product.id)} aria-label={`${item.product.title} sepetten çıkar`}>Çıkar</Button>
       </div>
       {item.selectedDepot.indexTime && <p className="text-[11px] text-[#3E5164]">Kaynak kayıt zamanı: {item.selectedDepot.indexTime}</p>}
       {item.selectedDepot.promotionText && <p className="text-xs font-medium text-[#AB421C]">Kampanya koşulu: {item.selectedDepot.promotionText}</p>}
       {item.product.priceCheckedAt && Number.isFinite(Date.parse(item.product.priceCheckedAt)) && <p className="text-[11px] text-[#3E5164]">Fiyat kontrolü: {dateLabel(item.product.priceCheckedAt)}</p>}
-    </div>)}
+    </div>
+      );
+    })}
   </div>;
 }

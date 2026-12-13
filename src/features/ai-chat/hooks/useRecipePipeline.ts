@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { toErrorMessage } from '@/lib/errorUtils';
+import { describeFailure, isServiceFailure, toErrorMessage } from '@/lib/errorUtils';
 import { LlmService } from '@/services/llmService';
 import { buildIngredientMatches, type IngredientMatch } from '@/lib/ingredientSelection';
 import { branchForProduct } from '@/lib/branchSelection';
@@ -13,6 +13,12 @@ import { useAppStore } from '@/store/useAppStore';
 import type { ConsolidationPlan, ConsolidationPlans, Product } from '@/types';
 
 export type PipelineStep = 'input' | 'ingredients' | 'processing' | 'complete';
+
+/** Mesajı tek noktayla biten cümleye çevirir (ardına başka cümle eklenebilsin). */
+function asSentence(text: string): string {
+  const trimmed = text.trim().replace(/[.\s]+$/, '');
+  return trimmed ? `${trimmed}.` : '';
+}
 interface Options {
   addManyToCart: (products: Product[], quantities?: Record<string, number>, depotOverrides?: Record<string, string>) => void;
   removeFromCart: (id: string) => void;
@@ -81,11 +87,13 @@ export function useRecipePipeline({ addManyToCart, removeFromCart, setItemDepot 
     try {
       const data = await LlmService.generateRecipeList(recipeRequest, controller.signal);
       if (run !== runRef.current) return;
-      if (!data.success || !Array.isArray(data.ingredients)) throw new Error('Malzeme listesi alınamadı.');
+      // Boş mesajlı hata = "içerik bulunamadı": catch'te yemek adı yönlendirmesi gösterilir.
+      // Backend bir açıklama gönderdiyse (data.message) kullanıcıya o da iletilir.
+      if (!data.success || !Array.isArray(data.ingredients)) throw new Error(typeof data.message === 'string' ? data.message.trim() : '');
       const seen = new Set<string>();
       const list = data.ingredients.filter(i => typeof i === 'string' && i.trim())
         .map(i => i.trim()).filter(i => { const key = normalizeString(i); if (seen.has(key)) return false; seen.add(key); return true; });
-      if (!list.length) throw new Error('Malzeme bulunamadı.');
+      if (!list.length) throw new Error('');
       const normalizedList = new Set(list.map(normalizeString));
       setIngredients(list);
       setRequirements(
@@ -100,11 +108,18 @@ export function useRecipePipeline({ addManyToCart, removeFromCart, setItemDepot 
       );
       setCurrentStep('ingredients');
     } catch (err) {
-      // Katalogda karşılığı olmayan/yanlış yazılmış yemek adı en sık hata: kullanıcıyı yönlendir.
-      const serverMessage = typeof err === 'object' && err !== null && 'message' in err ? String((err as { message?: unknown }).message ?? '') : '';
-      const base = toErrorMessage(err, 'Malzeme listesi alınamadı');
-      const guidance = `"${foodName.trim()}" için malzeme listesi oluşturulamadı. Yemeğin bilinen adını yazmayı deneyin (örn. "mercimek çorbası", "menemen") veya adı daha genel bir ifadeyle arayın.`;
-      setError(serverMessage && serverMessage !== base ? `${guidance} (Sunucu: ${base})` : guidance);
+      // İptal edilen/eskiyen koşunun hatası ekrana yazılmaz.
+      if (run !== runRef.current) return;
+      if (isServiceFailure(err)) {
+        // Ağ, zaman aşımı, hız sınırı veya 5xx: sorun yemek adında değil. "Adı değiştirin"
+        // demek kullanıcıyı yanlış yöne sürüklüyordu; gerçek nedeni söyle.
+        setError(`Malzeme listesi şu anda alınamadı: ${asSentence(describeFailure(err, 'Servis yanıt vermedi'))} Yemek adını değiştirmeniz gerekmez; biraz bekleyip tekrar deneyin.`);
+      } else {
+        // Katalogda karşılığı olmayan/yanlış yazılmış yemek adı en sık hata: kullanıcıyı yönlendir.
+        const detail = toErrorMessage(err, '').trim();
+        const guidance = `"${foodName.trim()}" için malzeme listesi oluşturulamadı. Yemeğin bilinen adını yazmayı deneyin (örn. "mercimek çorbası", "menemen") veya adı daha genel bir ifadeyle arayın.`;
+        setError(detail ? `${guidance} (Sunucu: ${detail})` : guidance);
+      }
     }
     finally { if (run === runRef.current) setIsLoading(false); }
   }, [foodName, recipeRequest, isLoading]);
@@ -121,9 +136,14 @@ export function useRecipePipeline({ addManyToCart, removeFromCart, setItemDepot 
     try {
       // Malzeme onayından sonrası tamamen sunucuda: arama + seçim + doğrulama.
       // İstemci yalnızca tarif, malzeme ve konum gönderir; aday ürün göndermez.
-      const response = await LlmService.selectProducts(ingredients, recipeRequest, location, controller.signal, requirements);
+      // Kullanıcının listeden çıkardığı malzemelerin miktar bilgisi sunucuya gönderilmez.
+      const activeKeys = new Set(ingredients.map(normalizeString));
+      const activeRequirements = requirements.filter(r => activeKeys.has(normalizeString(r.name)));
+      const response = await LlmService.selectProducts(ingredients, recipeRequest, location, controller.signal, activeRequirements);
       if (run !== runRef.current) return;
-      if (!response.success || !Array.isArray(response.selections)) throw new Error('Ürün seçimi alınamadı.');
+      if (!response.success || !Array.isArray(response.selections)) {
+        throw new Error((typeof response.message === 'string' && response.message.trim()) || 'Ürün seçimi alınamadı.');
+      }
       // Sözleşme nöbeti: başarılı denip kimliksiz ürün dönerse sessizce devam etme.
       if (response.selections.some(s => s.success && !s.product?.id)) {
         throw new Error('AI backend ürün kimliği döndürmedi; sunucu sözleşmesi güncel değil.');
@@ -160,9 +180,12 @@ export function useRecipePipeline({ addManyToCart, removeFromCart, setItemDepot 
       setCurrentStep('complete');
     } catch (err) {
       if (run !== runRef.current) return;
-      setError(toErrorMessage(err, 'Ürün araması tamamlanamadı.'));
-      setMatches(ingredients.map(ingredient => ({ ingredient, candidates: [] })));
-      setCurrentStep('complete');
+      // İstek başarısız: "Analiz Tamamlandı" ekranına geçme. Malzeme listesi korunur ve
+      // kullanıcı aynı listeyle yeniden deneyebilir (tarifi baştan ürettirmek zorunda kalmaz).
+      setError(`Ürün araması tamamlanamadı: ${asSentence(describeFailure(err, 'Bilinmeyen hata'))} Malzeme listeniz duruyor; "Malzemeleri Onayla & Marketleri Tara" ile tekrar deneyebilirsiniz.`);
+      setMatches([]);
+      setPlans(null);
+      setCurrentStep('ingredients');
     } finally { if (run === runRef.current) setIsLoading(false); }
   }, [isLoading, ingredients, requirements, recipeRequest, addManyToCart, location]);
 
@@ -211,10 +234,14 @@ export function useRecipePipeline({ addManyToCart, removeFromCart, setItemDepot 
    * (seçilen depo ancak ürün o şubede satılıyorsa geçerli olur).
    */
   const applyPlan = useCallback((plan: ConsolidationPlan) => {
-    const changes = planCartChanges(plan, matches.map(match => ({
+    // Kullanıcının bilinçli çıkardığı malzemeler plan uygulanırken geri eklenmez.
+    const active = matches.filter(match => !removedIngredients.includes(match.ingredient));
+    const changes = planCartChanges(plan, active.map(match => ({
       ingredient: match.ingredient,
       product: match.product,
       quantity: match.packageQuantity ?? 1,
+      // Ürün değişiyorsa adet yeni paketin gramaj/hacmine göre yeniden hesaplanır.
+      quantityFor: (product: Product) => recipePackageQuantity(product, match.requiredAmount),
     })));
     for (const id of changes.removes) removeFromCart(id);
     for (const update of changes.depotUpdates) setItemDepot(update.productId, update.depotId);
@@ -225,20 +252,31 @@ export function useRecipePipeline({ addManyToCart, removeFromCart, setItemDepot 
         Object.fromEntries(changes.adds.map(change => [change.product.id, change.depotId])),
       );
     }
-    for (const item of plan.items) {
-      setMatches(prev => prev.map(m => m.ingredient === item.ingredient ? { ...m, product: item.product, source: 'plan' } : m));
-    }
+    const planned = new Map(plan.items.map(item => [normalizeString(item.ingredient), item.product]));
+    setMatches(prev => prev.map(m => {
+      const product = planned.get(normalizeString(m.ingredient));
+      if (!product || removedIngredients.includes(m.ingredient)) return m;
+      if (m.product?.id === product.id) return { ...m, product, source: 'plan' as const };
+      // Farklı ürüne geçildi: eski ürünün gerekçesi ve paket adedi artık geçerli değil.
+      return {
+        ...m, product, source: 'plan' as const, reasoning: undefined,
+        packageQuantity: recipePackageQuantity(product, m.requiredAmount) ?? m.packageQuantity,
+      };
+    }));
     const applied = changes.productIds;
     setRecipeAddedIds(prev => [...new Set([...prev.filter(id => !changes.removes.includes(id)), ...applied])]);
     const switches = changes.switches.map(item => `${item.ingredient}: ${item.fromTitle ?? '—'} → ${item.toTitle ?? '—'}`);
     const label = plan.branches.map(branch => branch.marketAdi || branch.depotName || branch.depotId).join(' + ');
-    const delta = `${plan.delta > 0 ? '+' : ''}₺${plan.delta.toFixed(2)}`;
+    const planMatchesBaseline = removedIngredients.length === 0 && changes.adds.every(change => change.quantity === 1);
+    const delta = planMatchesBaseline && Number.isFinite(plan.delta)
+      ? `, sepet farkı ${plan.delta > 0 ? '+' : plan.delta < 0 ? '−' : ''}₺${Math.abs(plan.delta).toFixed(2)}`
+      : ', güncel sepet toplamı aşağıda güncellendi';
     const head = applied.length
-      ? `${label} planı uygulandı: ${applied.length} kalem, sepet farkı ${delta}.`
+      ? `${label} planı uygulandı: ${applied.length} kalem${delta}.`
       : 'Plan uygulanacak kalem bulunamadı.';
     const detail = switches.length ? ` Değişen ürünler — ${switches.join('; ')}.` : '';
     setError(`${head}${detail}`);
-  }, [matches, addManyToCart, removeFromCart, setItemDepot]);
+  }, [matches, removedIngredients, addManyToCart, removeFromCart, setItemDepot]);
 
   const clearSelections = useCallback(() => {
     setMatches(prev => prev.map(match => ({ ...match, product: undefined, source: undefined, reasoning: undefined })));

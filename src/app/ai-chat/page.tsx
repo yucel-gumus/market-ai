@@ -115,7 +115,7 @@ export default function AiChatPage() {
     data: products = [],
     isLoading: isProductsLoading,
     error: productsError,
-    totalResults, loadedResults, isComplete, isFetching: isSearchFetching, retrySearch,
+    totalResults, loadedResults, isComplete, isApproximateMatch, hasMoreToLoad, isFetching: isSearchFetching, loadMore, retrySearch,
   } = useProductSearch({
     query: debouncedQuery,
     searchSettings,
@@ -317,6 +317,15 @@ export default function AiChatPage() {
               </div>
             )}
 
+            {/* Tarif/kalori hatası adım 2+ şeridinde de görünür; aksi halde buton sessizce başarısız oluyordu. */}
+            {pipeline.currentStep !== 'input' && calorieError && (
+              <InlineAlert
+                message={calorieError}
+                className="mb-4"
+                onDismiss={() => setCalorieError(null)}
+              />
+            )}
+
             {/* STEP 1: INPUT */}
             {pipeline.currentStep === 'input' && (
               <div className="text-center space-y-6 py-1 sm:py-4">
@@ -486,10 +495,18 @@ export default function AiChatPage() {
                         isLoading={isSearchBusy}
                       />
                       <SearchStatsDisplay
-                        stats={{ totalResults, loadedResults, complete: isComplete, loadingMore: isSearchFetching }}
+                        stats={{
+                          totalResults,
+                          loadedResults,
+                          complete: isComplete,
+                          loadingMore: isSearchFetching,
+                          approximateMatch: isApproximateMatch,
+                          hasMore: hasMoreToLoad,
+                        }}
                         query={searchQuery}
                         isLoading={isSearchBusy}
                         error={productsError?.message}
+                        onLoadMore={() => { setIsDropdownOpen(true); void loadMore(); }}
                       />
                       {productsError && <Button type="button" onClick={() => { setIsDropdownOpen(true); void retrySearch(); }}>Aramayı yeniden dene</Button>}
                       <ProductDropdown
@@ -609,7 +626,7 @@ export default function AiChatPage() {
                         <li key={match.ingredient} className="rounded-xl bg-[#F5F9F5] border border-[#BCC7D2] p-3 text-sm space-y-1 text-[#253341]">
                           <p className="font-bold">{match.ingredient}: {match.product?.title}</p>
                           {match.requiredAmount && <p className="text-xs text-[#3E5164]">Tarif tahmini: {match.requiredAmount.amount} {match.requiredAmount.unit} · {match.packageQuantity ? `${match.packageQuantity} paket` : 'Paket miktarını ve adedi kontrol edin'}</p>}
-                          <p className="text-xs text-[#3E5164]">{match.source === 'manual' ? 'Sizin seçiminiz' : match.source === 'plan' ? 'Tek mağaza planı' : 'Kensai önerisi'}{match.reasoning ? ` · ${match.reasoning}` : ''}</p>
+                          <p className="text-xs text-[#3E5164]">{match.source === 'manual' ? 'Sizin seçiminiz' : match.source === 'plan' ? 'Mağaza planı' : 'Kensai önerisi'}{match.reasoning ? ` · ${match.reasoning}` : ''}</p>
                         </li>
                       ))}
                     </ul>

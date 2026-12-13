@@ -1,6 +1,7 @@
 import { DISTANCE } from '@/constants';
 import apiClient from '@/lib/axios';
 import { haversineKm } from '@/lib/geo';
+import { rethrowApiError } from '@/lib/errorUtils';
 import { logger } from '@/lib/logger';
 import { MarketSearchRequest, Market, ApiResponse } from '@/types';
 
@@ -24,16 +25,8 @@ export class MarketService {
       
     } catch (error: unknown) {
       logger.error('marketService', 'Market arama başarısız', error);
-      
-      if (error && typeof error === 'object' && 'isNetworkError' in error && Boolean((error as { isNetworkError?: unknown }).isNetworkError)) {
-        throw new Error('Market arama sırasında ağ hatası oluştu');
-      }
-      
-      if (error instanceof Error) {
-        throw new Error(error.message || 'Market arama başarısız');
-      }
-      
-      throw new Error('Market arama başarısız');
+      // HTTP durumu korunur: 400/429 gibi kesin hatalar yeniden denenmesin.
+      rethrowApiError(error, 'Market arama başarısız', 'Market arama sırasında ağ hatası oluştu');
     }
   }
   private static validateSearchRequest(request: MarketSearchRequest): boolean {

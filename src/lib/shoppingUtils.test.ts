@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calculateOptimization,
+  depotDiscountInfo,
   findOptimalDepot,
   optimizeRoute,
   groupItemsByMarket,
@@ -214,5 +215,37 @@ describe('bounded-store optimizer versus exhaustive assignments', () => {
         }
       }
     }
+  });
+});
+
+describe('depotDiscountInfo', () => {
+  it('computes discount percentage using discountRatio when valid', () => {
+    const offer = depot({
+      marketAdi: 'carrefour',
+      price: 19.95,
+      discount: true,
+      discountRatio: 0.44506,
+      discountlessPrice: 35.95,
+    });
+    expect(depotDiscountInfo(offer)).toEqual({ originalPrice: 35.95, percent: 45 });
+  });
+
+  it('falls back to original vs current price ratio when discountRatio is absent', () => {
+    const offer = depot({
+      marketAdi: 'migros',
+      price: 75,
+      discountlessPrice: 100,
+      discountRatio: null,
+    });
+    expect(depotDiscountInfo(offer)).toEqual({ originalPrice: 100, percent: 25 });
+  });
+
+  it('returns null for missing, non-discounted, invalid, or sub-1% values', () => {
+    expect(depotDiscountInfo(depot({ marketAdi: 'bim', price: 20 }))).toBeNull();
+    expect(depotDiscountInfo(depot({ marketAdi: 'bim', price: 20, discountlessPrice: 20 }))).toBeNull();
+    expect(depotDiscountInfo(depot({ marketAdi: 'bim', price: 25, discountlessPrice: 20 }))).toBeNull();
+    expect(depotDiscountInfo(depot({ marketAdi: 'bim', price: 20, discountlessPrice: 0 }))).toBeNull();
+    expect(depotDiscountInfo(depot({ marketAdi: 'bim', price: 20, discountlessPrice: NaN }))).toBeNull();
+    expect(depotDiscountInfo(depot({ marketAdi: 'bim', price: 999, discountlessPrice: 1000 }))).toBeNull();
   });
 });
