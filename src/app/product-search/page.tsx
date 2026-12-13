@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronDown, Home, Search } from 'lucide-react';
+import { Home, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SearchInput } from '@/features/products/components/SearchInput';
 import { SearchStatsDisplay } from '@/features/products/components/SearchStatsDisplay';
 import { ProductDropdown } from '@/features/products/components/ProductDropdown';
@@ -181,25 +182,29 @@ export default function ProductSearchPage() {
               >
                 Sadece indirimliler
               </Button>
-              <label className="flex items-center gap-2 text-xs font-semibold text-[#3E5164]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#3E5164]">
                 <span>Sırala:</span>
-                <div className="relative flex items-center">
-                  <select
+                <Select
+                  value={sortOrder}
+                  onValueChange={(value) => {
+                    setSortOrder(value as ProductSortOrder);
+                    if (searchQuery.trim().length >= SEARCH.MIN_QUERY_LENGTH) setIsDropdownOpen(true);
+                  }}
+                >
+                  <SelectTrigger
+                    size="sm"
                     aria-label="Ürün sıralama"
-                    value={sortOrder}
-                    onChange={(e) => {
-                      setSortOrder(e.target.value as ProductSortOrder);
-                      if (searchQuery.trim().length >= SEARCH.MIN_QUERY_LENGTH) setIsDropdownOpen(true);
-                    }}
-                    className="h-9 appearance-none rounded-xl border border-[#BCC7D2] bg-[#F5F9F5] pl-3 pr-8 text-xs font-semibold text-[#253341] focus:border-[#EC7D55] focus:outline-none cursor-pointer"
+                    className="px-3 text-xs font-semibold text-[#253341] cursor-pointer"
                   >
-                    <option value="relevance">Önerilen</option>
-                    <option value="lowest_price">En düşük fiyat</option>
-                    <option value="offer_unit_price">En düşük birim fiyat</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#3E5164]" aria-hidden />
-                </div>
-              </label>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    <SelectItem value="relevance" className="text-xs">Önerilen</SelectItem>
+                    <SelectItem value="lowest_price" className="text-xs">En düşük fiyat</SelectItem>
+                    <SelectItem value="offer_unit_price" className="text-xs">En düşük birim fiyat</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="relative">
               <SearchInput

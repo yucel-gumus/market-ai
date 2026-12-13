@@ -132,7 +132,7 @@ const cart = products.map(product => ({ product, selectedDepot: product.productD
     assert.deepEqual(paginationRequests, [0, 1, 1, 2]);
     console.log('Checking recipe failure and manual selection');
     await page.goto(`${base}/ai-chat`);
-    await page.getByPlaceholder('Örn: Mercimek Çorbası, Menemen').fill('Test yemek');
+    await page.getByPlaceholder('Örn: Menemen, Tavuk Sote').fill('Test yemek');
     await page.getByRole('spinbutton', { name: 'Kişi sayısı', exact: true }).fill('6');
     await page.getByRole('button', { name: '1. Malzeme Listesini Bul', exact: true }).click();
     await page.getByRole('button', { name: 'Malzemeleri Onayla & Marketleri Tara', exact: true }).click();

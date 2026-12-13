@@ -352,7 +352,7 @@ export default function AiChatPage() {
                       id="foodName"
                       value={pipeline.foodName}
                       onChange={(e) => pipeline.setFoodName(e.target.value)}
-                      placeholder="Örn: Mercimek Çorbası, Menemen"
+                      placeholder="Örn: Menemen, Tavuk Sote"
                       disabled={pipeline.isLoading}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
